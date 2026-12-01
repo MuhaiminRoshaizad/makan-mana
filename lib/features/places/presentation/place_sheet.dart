@@ -2,14 +2,15 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/clock/clock.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../domain/place.dart';
+import '../domain/place_name.dart';
 import '../domain/review.dart';
 import 'hours_text.dart';
 import 'maps_link.dart';
 import 'places_providers.dart';
-import '../domain/place_name.dart';
 
 /// The ways onward from a place: Google Maps first and, where given,
 /// seeing it alone on the map beside it, then spinning again.

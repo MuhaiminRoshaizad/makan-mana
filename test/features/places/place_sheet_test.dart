@@ -2,12 +2,12 @@ import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:makan_mana/core/clock/clock.dart';
 import 'package:makan_mana/core/theme/app_theme.dart';
 import 'package:makan_mana/core/widgets/tab_back.dart';
 import 'package:makan_mana/features/places/domain/opening_hours.dart';
 import 'package:makan_mana/features/places/domain/place.dart';
 import 'package:makan_mana/features/places/domain/review.dart';
-import 'package:makan_mana/features/places/presentation/places_providers.dart';
 import 'package:makan_mana/features/places/presentation/maps_link.dart';
 import 'package:makan_mana/features/places/presentation/place_card.dart';
 

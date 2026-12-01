@@ -31,11 +31,6 @@ final PlacesSource placesSource = const bool.fromEnvironment('MAKAN_MANA_DEMO')
 
 bool get demoMode => placesSource == PlacesSource.demo;
 
-/// The time now, for anything that depends on it, such as open or closed.
-/// Tests give it a fixed time.
-final Provider<DateTime Function()> clockProvider =
-    Provider<DateTime Function()>((Ref ref) => DateTime.now);
-
 /// How far round the centre the app looks: as far as the places list
 /// reaches (docs/decisions.md 017). The Distance filter narrows it, so the
 /// filters can count matches at any distance without searching again.
