@@ -14,13 +14,16 @@ import '../domain/place.dart';
 import 'place_sheet.dart';
 import '../domain/place_name.dart';
 
-/// A place as a card over its tab, which grows into the full sheet: pulled
-/// up, or tapped, it widens to the screen's edges and rises to the top, and
-/// the tab bar slides away under it (docs/decisions.md 022). Pulled down it
-/// shrinks back to the card, and further down it goes.
+/// A place as a card over its tab, at three heights (docs/decisions.md 025):
+/// small with the name and three figures, medium with the hours and the
+/// buttons too, and the full sheet with the reviews, which widens to the
+/// screen's edges and rises to the top as the tab bar slides away under it
+/// (022). A pull up or a tap goes up a height and a pull down comes back
+/// one; below the small card it goes. A place with nothing more to show
+/// stops at medium.
 ///
 /// Put it in a [Stack] filling the tab. A new [place] swaps what the card
-/// shows in place; null sends the card away. Back collapses the sheet, then
+/// shows in place; null sends the card away. Back steps down a height, then
 /// closes the card.
 class PlaceCardHost extends ConsumerStatefulWidget {
   const PlaceCardHost({
@@ -53,7 +56,8 @@ class PlaceCardHost extends ConsumerStatefulWidget {
 
 class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
     with TickerProviderStateMixin {
-  /// 0 the card, 1 the full sheet; a spring passes either a little.
+  /// 0 the small card, 1 medium, 2 the full sheet; a spring passes each a
+  /// little.
   late final AnimationController _grow = AnimationController.unbounded(
     vsync: this,
   );
@@ -66,7 +70,13 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
   );
 
   final ScrollController _scroll = ScrollController();
-  double _peekHeight = 260;
+
+  /// The small and medium cards' heights, measured from what they show.
+  double _small = 200;
+  double _medium = 330;
+
+  /// The full sheet's height, set at each layout.
+  double _full = 800;
   late Place? _place = widget.place;
   TabBack? _back;
   late final ValueNotifier<double> _cover;
@@ -129,8 +139,28 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
     super.dispose();
   }
 
+  /// How far the card has turned into the full sheet, 0 to 1.
+  double get _sheet => _top == 2 ? (_grow.value - 1).clamp(0.0, 1.0) : 0;
+
+  /// The tallest height: the full sheet, or medium for a place whose
+  /// reviews section would be empty.
+  int get _top {
+    final Place? p = _place;
+    return p != null && (p.reviews.isNotEmpty || p.reviewCount > 0) ? 2 : 1;
+  }
+
+  /// The card's height at [g] on _grow's scale.
+  double _heightAt(double g) => g <= 1 || _top == 1
+      ? lerpDouble(_small, _medium, g)!
+      : lerpDouble(_medium, _full, g - 1)!;
+
+  /// Pixels for one unit of _grow around [g].
+  double _spanAt(double g) => g < 1 || _top == 1
+      ? math.max(1, _medium - _small)
+      : math.max(1, _full - _medium);
+
   void _tellCover() {
-    _cover.value = (_grow.value.clamp(0.0, 1.0)) * _shown.value;
+    _cover.value = _sheet * _shown.value;
   }
 
   void _enter() {
@@ -163,23 +193,30 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
     if (widget.place != null) _leave();
   }
 
+  /// A tap on the card: up a height, if there is one.
+  void _growStep() {
+    if (_grow.value < _top - 0.5) _settle(_grow.value.round() + 1.0);
+  }
+
   bool _onBack() {
     if (_place == null) return false;
-    if (_grow.value > 0.5) {
-      _settle(0);
+    final int at = _grow.value.round();
+    if (at > 0) {
+      _settle(at - 1.0);
     } else {
       _close();
     }
     return true;
   }
 
-  /// The card is as tall as the place's summary and buttons, with the
-  /// handle above and the padding below.
-  void _measured(Size size) {
+  /// Each card is as tall as what it shows, with the handle above and the
+  /// padding below.
+  void _measured(Size size, {required bool small}) {
     final double h = size.height + 26 + AppSpacing.lg;
-    if ((h - _peekHeight).abs() <= 0.5) return;
+    if ((h - (small ? _small : _medium)).abs() <= 0.5) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _peekHeight = h);
+      if (!mounted) return;
+      setState(() => small ? _small = h : _medium = h);
     });
   }
 
@@ -198,39 +235,44 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
         });
   }
 
-  // Dragging: the card follows the finger, in the units of _grow.
-  double _span = 1;
+  /// The height the card was at when the finger came down: a quarter of
+  /// the way from there is enough to go on to the next.
+  int _dragFrom = 0;
 
-  /// Where the card was when the finger came down: a quarter of the way
-  /// from there is enough to go on to the other end.
-  double _dragFrom = 0;
+  /// A flick this fast, in pixels a second, goes a height whatever the
+  /// distance.
+  static const double _flick = 700;
 
   void _dragStart(DragStartDetails d) {
     _grow.stop();
-    _dragFrom = _grow.value > 0.5 ? 1 : 0;
+    _dragFrom = _grow.value.round();
   }
 
   void _drag(DragUpdateDetails d) {
     _grow.stop();
-    _grow.value -= d.delta.dy / _span;
+    _grow.value -= d.delta.dy / _spanAt(_grow.value);
   }
 
   void _release(DragEndDetails d) {
-    final double v = -(d.primaryVelocity ?? 0) / _span;
+    final double down = d.primaryVelocity ?? 0;
     final double at = _grow.value;
-    // Pulled well below the card, or flicked down from it: it goes.
-    if (at < -0.18 || (at < 0.15 && v < -2.5)) {
+    // Pulled well below the small card, or flicked down from it: it goes.
+    if (_heightAt(at) < _small * 0.75 || (at < 0.15 && down > _flick)) {
       _close();
       return;
     }
-    final double to = v > 1.5
-        ? 1
-        : v < -1.5
-        ? 0
-        : _dragFrom == 0
-        ? (at > 0.25 ? 1 : 0)
-        : (at < 0.75 ? 0 : 1);
-    _settle(to, v);
+    final int to = down > _flick
+        ? (at - 0.001).ceil() - 1
+        : down < -_flick
+        ? (at + 0.001).floor() + 1
+        : (at - _dragFrom).abs() > 0.75
+        ? at.round()
+        : at > _dragFrom + 0.25
+        ? _dragFrom + 1
+        : at < _dragFrom - 0.25
+        ? _dragFrom - 1
+        : _dragFrom;
+    _settle(to.clamp(0, _top).toDouble(), -down / _spanAt(at));
   }
 
   /// A finger is dragging the full sheet's content. The content stays
@@ -244,21 +286,24 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
   bool _onScroll(ScrollNotification n) {
     if (n is ScrollStartNotification && n.dragDetails != null) {
       setState(() => _contentDrag = true);
-      _dragFrom = 1;
+      _dragFrom = 2;
     } else if (n is OverscrollNotification &&
         n.dragDetails != null &&
         n.overscroll < 0) {
       _grow.stop();
-      _grow.value += n.overscroll / _span;
+      _grow.value += n.overscroll / _spanAt(_grow.value);
     } else if (n is ScrollUpdateNotification &&
         n.dragDetails != null &&
-        _grow.value < 1 &&
+        _grow.value < 2 &&
         (n.scrollDelta ?? 0) > 0) {
-      _grow.value = math.min(1, _grow.value + n.scrollDelta! / _span);
+      _grow.value = math.min(
+        2,
+        _grow.value + n.scrollDelta! / _spanAt(_grow.value),
+      );
       _scroll.jumpTo(0);
     } else if (n is ScrollEndNotification && _contentDrag) {
       setState(() => _contentDrag = false);
-      if (_grow.value < 0.999) {
+      if (_grow.value < 1.999) {
         _release(n.dragDetails ?? DragEndDetails(primaryVelocity: 0));
       }
     }
@@ -273,21 +318,17 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
     final double gap = AppNavMetrics.clearance(safe.bottom);
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints c) {
-        final double fullHeight = c.maxHeight - safe.top - AppSpacing.sm;
-        _span = math.max(1, fullHeight - _peekHeight);
+        _full = c.maxHeight - safe.top - AppSpacing.sm;
         return AnimatedBuilder(
           animation: Listenable.merge(<Listenable>[_grow, _shown]),
           builder: (BuildContext context, Widget? child) {
             final double g = _grow.value;
-            final double k = g.clamp(0.0, 1.0);
+            final double k = _sheet;
             final double shown = _shown.value;
             final double rise = _shown.status == AnimationStatus.reverse
                 ? Curves.easeIn.transform(1 - shown)
                 : 1 - const Cubic(0.3, 1.4, 0.5, 1).transform(shown);
-            final double height = math.max(
-              _peekHeight * 0.6,
-              lerpDouble(_peekHeight, fullHeight, g)!,
-            );
+            final double height = math.max(_small * 0.6, _heightAt(g));
             final double side = lerpDouble(AppSpacing.lg, 0, k)!;
             final double bottom = lerpDouble(gap, 0, k)!;
             final double top = lerpDouble(20, AppRadii.sheet, k)!;
@@ -298,7 +339,7 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
                   child: IgnorePointer(
                     ignoring: k < 0.05,
                     child: GestureDetector(
-                      onTap: () => _settle(0),
+                      onTap: () => _settle(1),
                       child: ColoredBox(
                         color: AppColors.ink.withValues(
                           alpha: 0.32 * k * shown,
@@ -349,12 +390,10 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
     return Semantics(
       container: true,
       label: 'Show more about ${place.shownName.title}',
-      onTap: () => _settle(1),
+      onTap: _growStep,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () {
-          if (_grow.value < 0.5) _settle(1);
-        },
+        onTap: _growStep,
         onVerticalDragStart: _dragStart,
         onVerticalDragUpdate: _drag,
         onVerticalDragEnd: _release,
@@ -387,7 +426,7 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
                             controller: _scroll,
                             // Only the full sheet scrolls; the card's drags
                             // move the card.
-                            physics: _grow.value >= 0.999 || _contentDrag
+                            physics: _grow.value >= 1.999 || _contentDrag
                                 ? const ClampingScrollPhysics()
                                 : const NeverScrollableScrollPhysics(),
                             padding: EdgeInsets.fromLTRB(
@@ -411,28 +450,52 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
                             _ReportSize(
-                              onSize: _measured,
+                              onSize: (Size s) => _measured(s, small: false),
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: <Widget>[
-                                  PlaceSummary(
-                                    place: place,
-                                    won: widget.won,
-                                    compact: true,
-                                    // Room for Close at the top right.
-                                    nameEndGap: 40,
+                                  _ReportSize(
+                                    onSize: (Size s) =>
+                                        _measured(s, small: true),
+                                    child: PlaceSummary(
+                                      place: place,
+                                      won: widget.won,
+                                      compact: true,
+                                      // Room for Close at the top right.
+                                      nameEndGap: 40,
+                                    ),
                                   ),
-                                  const SizedBox(height: AppSpacing.lg),
-                                  PlaceActions(
-                                    place: place,
-                                    onSeeOnMap: widget.onSeeOnMap,
-                                    onSpinAgain: widget.onSpinAgain,
+                                  _Fade(
+                                    grow: _grow,
+                                    shown: (double g) => g / 0.7,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: <Widget>[
+                                        const SizedBox(height: AppSpacing.md),
+                                        PlaceHours(place: place),
+                                        const SizedBox(height: AppSpacing.lg),
+                                        PlaceActions(
+                                          place: place,
+                                          onSeeOnMap: widget.onSeeOnMap,
+                                          onSpinAgain: widget.onSpinAgain,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-                            PlaceReviews(place: place),
+                            // Faded out below the full sheet, so nothing
+                            // of it shows at the medium card's foot.
+                            _Fade(
+                              grow: _grow,
+                              shown: (double g) =>
+                                  _top == 2 ? (g - 1) / 0.35 : 0,
+                              child: PlaceReviews(place: place),
+                            ),
                           ],
                         ),
                       ),
@@ -455,6 +518,32 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
       ),
     );
   }
+}
+
+/// Shows [child] as much as [shown] gives for _grow's value, from 0 to 1.
+/// Hidden, it takes no taps and screen readers skip it.
+class _Fade extends StatelessWidget {
+  const _Fade({required this.grow, required this.shown, required this.child});
+
+  final Animation<double> grow;
+  final double Function(double g) shown;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: grow,
+    builder: (BuildContext context, Widget? child) {
+      final double o = shown(grow.value).clamp(0.0, 1.0);
+      return Opacity(
+        opacity: o,
+        child: IgnorePointer(
+          ignoring: o == 0,
+          child: ExcludeSemantics(excluding: o == 0, child: child),
+        ),
+      );
+    },
+    child: child,
+  );
 }
 
 /// Tells [onSize] its child's size after each layout.

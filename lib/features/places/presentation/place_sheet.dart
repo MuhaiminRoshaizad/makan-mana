@@ -11,8 +11,8 @@ import 'maps_link.dart';
 import 'places_providers.dart';
 import '../domain/place_name.dart';
 
-/// The ways onward from a place: Google Maps first, then, where given,
-/// seeing it alone on the map and spinning again.
+/// The ways onward from a place: Google Maps first and, where given,
+/// seeing it alone on the map beside it, then spinning again.
 class PlaceActions extends ConsumerWidget {
   const PlaceActions({
     super.key,
@@ -33,21 +33,39 @@ class PlaceActions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final VoidCallback? seeOnMap = onSeeOnMap;
     final VoidCallback? spinAgain = onSpinAgain;
+    final Widget maps = FilledButton(
+      onPressed: () => openInMaps(context, ref, place),
+      style: seeOnMap == null ? null : _halfWidth,
+      child: const Text('Open Google Maps', textAlign: TextAlign.center),
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        FilledButton(
-          onPressed: () => openInMaps(context, ref, place),
-          child: const Text('Open in Google Maps'),
-        ),
-        if (seeOnMap != null) ...<Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          OutlinedButton(
-            onPressed: seeOnMap,
-            child: const Text('See it on the map'),
+        if (seeOnMap == null)
+          maps
+        else
+          // Side by side to keep the card short. With large text a label
+          // wraps onto a second line, and both buttons grow with it.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Expanded(child: maps),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: seeOnMap,
+                    style: _halfWidth,
+                    child: const Text(
+                      'See on map',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ],
         if (spinAgain != null) ...<Widget>[
           const SizedBox(height: AppSpacing.sm),
           if (seeOnMap != null)
@@ -72,10 +90,17 @@ class PlaceActions extends ConsumerWidget {
       ],
     );
   }
+
+  /// Half the card wide: less padding at the sides, so a label fits.
+  static final ButtonStyle _halfWidth = ButtonStyle(
+    padding: const WidgetStatePropertyAll<EdgeInsets>(
+      EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+    ),
+  );
 }
 
 /// The top of a place's card and sheet: a spin's winner says so, then the
-/// name, three figures and the hours. [compact] is the card over the map.
+/// name and three figures. [compact] is the card over the map.
 class PlaceSummary extends ConsumerWidget {
   const PlaceSummary({
     super.key,
@@ -96,7 +121,6 @@ class PlaceSummary extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final double? rating = place.rating;
-    final DateTime now = ref.read(clockProvider)();
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -163,31 +187,42 @@ class PlaceSummary extends ConsumerWidget {
             (formatDistance(place.distanceMetres), 'Away', false),
           ],
         ),
-        const SizedBox(height: AppSpacing.md),
-        Row(
-          children: <Widget>[
-            const Icon(CupertinoIcons.clock, size: 17, color: AppColors.muted),
-            const SizedBox(width: AppSpacing.sm),
-            Flexible(
-              child: switch (place.hours) {
-                final hours? => Text(
-                  hoursLine(hours, now),
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.ink,
-                  ),
-                ),
-                // Many small kedai list no hours on Google but are open at
-                // lunch, so they stay on the wheel with Open now on, and the
-                // card warns that they might be closed.
-                null => const Text(
-                  'Hours not known',
-                  style: TextStyle(fontSize: 15, color: AppColors.muted),
-                ),
-              },
+      ],
+    );
+  }
+}
+
+/// Whether a place is open now and until when, or that nobody knows.
+class PlaceHours extends ConsumerWidget {
+  const PlaceHours({super.key, required this.place});
+
+  final Place place;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final DateTime now = ref.read(clockProvider)();
+    return Row(
+      children: <Widget>[
+        const Icon(CupertinoIcons.clock, size: 17, color: AppColors.muted),
+        const SizedBox(width: AppSpacing.sm),
+        Flexible(
+          child: switch (place.hours) {
+            final hours? => Text(
+              hoursLine(hours, now),
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink,
+              ),
             ),
-          ],
+            // Many small kedai list no hours on Google but are open at
+            // lunch, so they stay on the wheel with Open now on, and the
+            // card warns that they might be closed.
+            null => const Text(
+              'Hours not known',
+              style: TextStyle(fontSize: 15, color: AppColors.muted),
+            ),
+          },
         ),
       ],
     );

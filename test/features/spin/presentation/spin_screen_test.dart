@@ -332,7 +332,7 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('See it on the map closes the result and sends the place to '
+  testWidgets('See on map closes the result and sends the place to '
       'the map', (WidgetTester tester) async {
     await show(tester);
     await loaded(tester);
@@ -352,7 +352,9 @@ void main() {
               .at(1),
         )
         .data!;
-    await tester.tap(find.text('See it on the map'));
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('See on map'));
     await tester.pumpAndSettle();
     expect(find.text('Today you are eating at'), findsNothing);
     final ProviderContainer c = ProviderScope.containerOf(
@@ -381,6 +383,8 @@ void main() {
     );
     expect(find.text(shown), findsNWidgets(2));
 
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Spin again'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

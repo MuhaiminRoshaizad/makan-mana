@@ -159,7 +159,7 @@ void main() {
     );
   });
 
-  testWidgets('tapping a pin shows its card; Open in Google Maps opens it, '
+  testWidgets('tapping a pin shows its card; Open Google Maps opens it, '
       'and Close or a tap on the map puts the card away', (
     WidgetTester tester,
   ) async {
@@ -169,7 +169,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(first.name), findsOneWidget);
     expect(shown!.selectedId, first.id);
-    await tester.tap(find.text('Open in Google Maps'));
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open Google Maps'));
     await tester.pump();
     expect(opened.single.queryParameters['query'], first.name);
     await tester.tap(find.byTooltip('Close'));
@@ -201,6 +203,10 @@ void main() {
     await tester.pumpAndSettle();
     final ValueNotifier<double> cover = container.read(navCoverProvider);
     final double cardTop = tester.getTopLeft(find.text(first.name)).dy;
+    // Small to medium, then medium to the full sheet.
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    expect(cover.value, 0);
     await tester.tap(find.text('Rating'));
     await tester.pumpAndSettle();
     // Grown into the sheet: edge to edge, near the top, the bar pushed away.
@@ -285,7 +291,7 @@ void main() {
         .read(filtersProvider.notifier)
         .set(const PlaceFilters(minRating: 4.9));
     await tester.pumpAndSettle();
-    expect(find.text('Open in Google Maps'), findsNothing);
+    expect(find.text('Open Google Maps'), findsNothing);
     expect(find.text('No places within 2 km'), findsOneWidget);
   });
 
@@ -469,10 +475,10 @@ void main() {
       await tester.tap(find.byTooltip('Close'));
       await tester.pump(const Duration(milliseconds: 100));
       // Halfway out: the card is still there and Spin is not.
-      expect(find.text('Open in Google Maps'), findsOneWidget);
+      expect(find.text('Open Google Maps'), findsOneWidget);
       expect(find.text('Spin'), findsNothing);
       await tester.pumpAndSettle();
-      expect(find.text('Open in Google Maps'), findsNothing);
+      expect(find.text('Open Google Maps'), findsNothing);
       expect(find.text('Spin'), findsOneWidget);
     });
 
@@ -527,9 +533,11 @@ void main() {
     await show(tester, scaler: const _DampedScaler());
     shown!.onPinTap(shown!.places.first.id);
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(
-      tester.getRect(find.text('Open in Google Maps')).bottom,
+      tester.getRect(find.text('Open Google Maps')).bottom,
       lessThanOrEqualTo(915 - AppNavMetrics.clearance(48)),
     );
   });

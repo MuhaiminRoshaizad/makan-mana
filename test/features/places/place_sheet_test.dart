@@ -46,6 +46,7 @@ void main() {
     DateTime? now,
     TextScaler scaler = TextScaler.noScaling,
     bool full = true,
+    VoidCallback? onSeeOnMap,
   }) async {
     opened = <Uri>[];
     canOpen = true;
@@ -82,6 +83,7 @@ void main() {
                     place: place,
                     won: true,
                     onClose: () {},
+                    onSeeOnMap: onSeeOnMap,
                     onSpinAgain: () => spunAgain++,
                   ),
                 ),
@@ -92,9 +94,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // Up to medium, then to the full sheet where there is one.
     if (full) {
-      await tester.tap(find.text('Rating'));
-      await tester.pumpAndSettle();
+      for (int i = 0; i < 2; i++) {
+        await tester.tap(find.text('Rating'));
+        await tester.pumpAndSettle();
+      }
     }
   }
 
@@ -130,11 +135,11 @@ void main() {
     expect(find.byIcon(CupertinoIcons.star_fill), findsNothing);
   });
 
-  testWidgets('Open in Google Maps hands the phone a Maps link to the place', (
+  testWidgets('Open Google Maps hands the phone a Maps link to the place', (
     WidgetTester tester,
   ) async {
     await show(tester);
-    await tester.tap(find.text('Open in Google Maps'));
+    await tester.tap(find.text('Open Google Maps'));
     await tester.pump();
     expect(opened.single.host, 'www.google.com');
     expect(opened.single.path, '/maps/search/');
@@ -167,7 +172,7 @@ void main() {
   ) async {
     await show(tester);
     canOpen = false;
-    await tester.tap(find.text('Open in Google Maps'));
+    await tester.tap(find.text('Open Google Maps'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text("Couldn't open Google Maps"), findsOneWidget);
@@ -242,7 +247,7 @@ void main() {
     expect(find.text('A year ago'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('5 out of 5 stars')), findsOneWidget);
     expect(
-      tester.getTopLeft(find.text('Open in Google Maps')).dy,
+      tester.getTopLeft(find.text('Open Google Maps')).dy,
       // The figures card has a Reviews label too; the heading is the last.
       lessThan(tester.getTopLeft(find.text('Reviews').last).dy),
     );
@@ -321,7 +326,7 @@ void main() {
     expect(opened.single.queryParameters['query_place_id'], 'ChIJ-long');
   });
 
-  testWidgets('Back shrinks the full sheet to the card, then closes the card', (
+  testWidgets('Back steps down a height at a time, then closes the card', (
     WidgetTester tester,
   ) async {
     final TabBack back = TabBack();
@@ -352,13 +357,21 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final double card = tester.getTopLeft(find.text('Restoran Mamak')).dy;
+    double top() => tester.getTopLeft(find.text('Restoran Mamak')).dy;
+    final double small = top();
     await tester.tap(find.text('Rating'));
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.text('Restoran Mamak')).dy, lessThan(card));
+    final double medium = top();
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    expect(top(), lessThan(medium));
+    expect(medium, lessThan(small));
     expect(back.handle(), isTrue);
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(find.text('Restoran Mamak')).dy, card);
+    expect(top(), medium);
+    expect(back.handle(), isTrue);
+    await tester.pumpAndSettle();
+    expect(top(), small);
     expect(closed, 0);
     expect(back.handle(), isTrue);
     await tester.pumpAndSettle();
@@ -401,6 +414,114 @@ void main() {
     expect(
       tester.getTopLeft(find.text('Kafe Bertam')).dy,
       greaterThan(full + 300),
+    );
+  });
+
+  testWidgets('the card opens small, its hours and buttons hidden and out of '
+      'reach; a tap brings them in', (WidgetTester tester) async {
+    await show(tester, place: kafe, full: false, onSeeOnMap: () {});
+    for (final String t in <String>[
+      'Open until 21:30',
+      'Open Google Maps',
+      'See on map',
+      'Spin again',
+    ]) {
+      expect(find.text(t).hitTestable(), findsNothing, reason: t);
+    }
+    expect(find.bySemanticsLabel('Spin again'), findsNothing);
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    for (final String t in <String>[
+      'Open until 21:30',
+      'Open Google Maps',
+      'See on map',
+      'Spin again',
+    ]) {
+      expect(find.text(t).hitTestable(), findsOneWidget, reason: t);
+    }
+    // Side by side, the two buttons share a row and a height.
+    final Rect maps = tester.getRect(
+      find.ancestor(
+        of: find.text('Open Google Maps'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    final Rect map = tester.getRect(
+      find.ancestor(
+        of: find.text('See on map'),
+        matching: find.byType(OutlinedButton),
+      ),
+    );
+    expect(map.top, maps.top);
+    expect(map.height, maps.height);
+    expect(map.left, greaterThan(maps.right));
+  });
+
+  double creditShown(WidgetTester tester) => tester
+      .widget<Opacity>(
+        find
+            .ancestor(
+              of: find.text('Google Maps'),
+              matching: find.byType(Opacity),
+            )
+            .first,
+      )
+      .opacity;
+
+  testWidgets('the Google Maps credit shows only in the full sheet, never at '
+      'the medium card\'s foot', (WidgetTester tester) async {
+    await show(tester, place: kafe, full: false);
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    expect(creditShown(tester), 0);
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    expect(creditShown(tester), 1);
+  });
+
+  testWidgets('a place with no reviews stops at medium, with no empty sheet '
+      'above it', (WidgetTester tester) async {
+    const Place fresh = Place(
+      id: 'x',
+      name: 'Gerai Baru',
+      rating: null,
+      reviewCount: 0,
+      latitude: 0,
+      longitude: 0,
+      distanceMetres: 80,
+      openNow: true,
+    );
+    await show(tester, place: fresh, full: false);
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    final double medium = tester.getTopLeft(find.text('Gerai Baru')).dy;
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('Gerai Baru')).dy, medium);
+    await tester.drag(find.text('Rating'), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('Gerai Baru')).dy, medium);
+  });
+
+  testWidgets('with large system text the medium card fits, both buttons '
+      'whole', (WidgetTester tester) async {
+    await show(
+      tester,
+      place: kafe,
+      full: false,
+      scaler: const _DampedScaler(),
+      onSeeOnMap: () {},
+    );
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getRect(find.text('Spin again')).bottom,
+      lessThanOrEqualTo(915 - 48),
+    );
+    expect(
+      tester.getRect(find.text('See on map')).right,
+      lessThanOrEqualTo(412),
     );
   });
 }

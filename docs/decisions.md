@@ -414,3 +414,22 @@ height. Demo: https://claude.ai/artifact/RWcPk78BKprx2sVsLLRdei
 and the sheet itself stayed put. A pull on the Filters looked like the
 content stretching, and the handle, the one part Flutter dragged, felt
 different from the rest.
+
+## 025: The place card has three heights, and a winner is framed with you (01/12/2026)
+
+**Decided:** the place card opens small, with who won, the name and the
+three figures. A tap or a pull up takes it to medium, which adds the hours,
+Open Google Maps and See on map side by side, and Spin again under them.
+Another takes it to the full sheet with the reviews. A pull down or Back
+steps down a height, and below the small card it closes. A place with no
+reviews on Google stops at medium. The reviews and the Google Maps credit
+fade in only with the full sheet. On the map, a spin's winner (and a place
+sent from the wheel) is framed together with you, or with the pin searched
+round, clear of the strip at the top and the small card; with neither, the
+camera flies in on the winner alone as before.
+Demo: https://claude.ai/artifact/SzBMh1yzpqBBBXKBbzqcuk
+
+**Why:** the card took half the wheel with buttons most spins do not need,
+the credit under the buttons showed through the card's foot, and a place
+with no reviews grew into a blank sheet. Flying in on the winner alone hid
+how far away it was.
