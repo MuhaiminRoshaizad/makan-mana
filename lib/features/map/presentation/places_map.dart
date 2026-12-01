@@ -167,6 +167,15 @@ class _PlacesMapState extends State<PlacesMap>
   bool _sendPlaces = false;
   bool _sendLayer = false;
 
+  /// What to do once the camera stops after flying in on a winner.
+  VoidCallback? _afterFlight;
+
+  void _landed() {
+    final VoidCallback? next = _afterFlight;
+    _afterFlight = null;
+    next?.call();
+  }
+
   MapProps get _p => widget.props;
   bool get _still => MediaQuery.disableAnimationsOf(context);
 
@@ -199,7 +208,10 @@ class _PlacesMapState extends State<PlacesMap>
       (_floats[id] ??= _Float(0)).aim(1, _now);
       moving.add(id);
     }
-    if (_still || cameraMoves) {
+    // A camera already moving, as in the glide after a pinch or a flight
+    // still under way, sends no new start to hand Flutter's copy back on,
+    // so the copy would hang where it began.
+    if (_still || cameraMoves || (_map?.isCameraMoving ?? false)) {
       _floats.clear();
       if (id != null) _raised.add(id);
       _sendChosen = _sendPlaces = true;
@@ -342,9 +354,14 @@ class _PlacesMapState extends State<PlacesMap>
       final String? before = was.selectedId;
       if (was.focusTick != _p.focusTick && !_still) {
         // Flying in, the pin's spot on screen is known once the camera
-        // has stopped.
-        Timer(const Duration(milliseconds: 1200), () {
+        // has stopped. A flight can outlast a fixed wait, so the pin
+        // springs when the camera goes still; the wait stays for a camera
+        // that never moved.
+        _afterFlight = () {
           if (mounted && _p.selectedId == id) _choose(id, before);
+        };
+        Timer(const Duration(milliseconds: 1200), () {
+          if (!(_map?.isCameraMoving ?? false)) _landed();
         });
       } else {
         _choose(id, before, cameraMoves: moved || was.recentre != _p.recentre);
@@ -773,7 +790,10 @@ class _PlacesMapState extends State<PlacesMap>
           },
           onStyleLoadedCallback: _styleLoaded,
           onCameraMoveStarted: (_) => _settleFloats(),
-          onCameraIdle: _readCentre,
+          onCameraIdle: () {
+            _landed();
+            _readCentre();
+          },
           onMapClick: (_, _) => _p.onMapTap(),
           compassEnabled: false,
           // MapLibre holds back a single tap until the double-tap timeout,
