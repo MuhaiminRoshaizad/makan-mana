@@ -408,18 +408,47 @@ class _PlacesMapState extends State<PlacesMap>
     if (was.focusTick != _p.focusTick && _p.focus != null) _flyIn(_p.focus!);
   }
 
+  /// Flies to [f] with you, or the pin searched round, in view too, so the
+  /// map shows how far it is. With neither, it flies in on [f] alone.
   void _flyIn(LatLon f) {
-    _map?.animateCamera(
-      CameraUpdate.newCameraPosition(
-        CameraPosition(
-          target: LatLng(f.latitude, f.longitude),
-          zoom: _home().zoom + focusZoomIn,
-          tilt: _p.tilted ? mapTilt : 0,
+    final LatLon? from = _p.dropPin ?? _p.you;
+    final double tilt = _p.tilted ? mapTilt : 0;
+    final CameraPosition to;
+    if (from == null) {
+      to = CameraPosition(
+        target: LatLng(f.latitude, f.longitude),
+        zoom: _home().zoom + focusZoomIn,
+        tilt: tilt,
+      );
+    } else {
+      final EdgeInsets safe = MediaQuery.paddingOf(context);
+      final MapView v = frame(
+        <LatLon>[f, from],
+        _size,
+        clear: EdgeInsets.fromLTRB(
+          AppSpacing.xl,
+          // The strip saying the place is alone on the map.
+          safe.top + 110,
+          AppSpacing.xl,
+          // The small card, above where the tab bar sits.
+          AppNavMetrics.clearance(safe.bottom) + _smallCardRoom,
         ),
-      ),
+      );
+      to = CameraPosition(
+        target: LatLng(v.latitude, v.longitude),
+        zoom: v.zoom,
+        tilt: tilt,
+      );
+    }
+    _map?.animateCamera(
+      CameraUpdate.newCameraPosition(to),
       duration: _still ? Duration.zero : const Duration(milliseconds: 1150),
     );
   }
+
+  /// About the small card's height at normal text size, with a margin; it
+  /// is measured only inside the card, which is not part of the map.
+  static const double _smallCardRoom = 200;
 
   /// Where the camera comes home to: every listed place, and you, inside
   /// the part of the map clear of the buttons over it. With nothing listed,
