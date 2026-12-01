@@ -32,6 +32,7 @@ is marked superseded rather than deleted.
 | 023 | Place names are tidied for display | Accepted |
 | 024 | Every sheet is dragged as a whole | Accepted |
 | 025 | The place card has three heights; a winner is framed with you | Accepted |
+| 026 | Problem states sit above the grey wheel | Accepted |
 
 ## 001: No account, no login
 
@@ -581,3 +582,27 @@ card. With neither, the camera flies in on the winner alone.
 `PlaceCardHost` measures all three heights and runs one unbounded animation
 controller across them. The framing allows a fixed 200 dp for the small card,
 so at very large text sizes the card may cover the blue dot.
+
+## 026: Problem states sit above the grey wheel
+
+### Context
+
+When the Spin tab had no wheel to show (location off or not allowed, no
+position, nothing passing the filters, a failed search), it showed a column
+of text alone in an empty screen. The screen shown before the filters are
+first chosen already had a better shape: the message above the arrow and a
+grey wheel waiting below.
+
+### Decision
+
+Every Spin tab state without a wheel uses that first-run layout, through
+one `StatusMessage`: a title, one line saying what to do, one filled button
+for the fix, and any other way out as plain text under it. "Choose a spot on
+the map" became "Drop a pin instead", matching the map's Pin control. On its
+side the text starts at the left, beside the wheel.
+
+### Consequences
+
+The tab never looks empty, and the grey wheel sits where the real one will
+appear. `StatusMessage` text is a little smaller everywhere, the map's
+messages included, so it fits the room above the arrow at large text sizes.

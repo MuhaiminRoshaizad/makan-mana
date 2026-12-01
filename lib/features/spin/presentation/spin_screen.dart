@@ -185,9 +185,9 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
         places is! AsyncError<List<Place>>) {
       return _Loading(title: title);
     }
-    return _Message(
+    return _ArcLayout(
       title: title,
-      child: switch (places) {
+      top: switch (places) {
         AsyncData<List<Place>>() => StatusMessage(
           title: 'Nothing nearby passes these filters',
           body:
@@ -195,10 +195,12 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
               'reviews, to bring some places back.',
           action: 'Edit filters',
           onAction: () => showFiltersSheet(context),
+          align: _align(context),
         ),
         AsyncError<List<Place>>(:final Object error) => _failed(error),
         _ => const SizedBox.shrink(),
       },
+      wheel: const _BlankWheel(),
     );
   }
 
@@ -232,15 +234,17 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
       return LocationMessage(
         error.state,
         onChooseSpot: () => context.go('/map'),
+        align: _align(context),
       );
     }
     if (error is PlacesUnavailable) {
-      return const StatusMessage(
+      return StatusMessage(
         title: 'No places in this build',
         body:
             "Places are added when the app is built on the developer's "
             'computer. The demo build has sample places to try the wheel '
             'with.',
+        align: _align(context),
       );
     }
     return StatusMessage(
@@ -248,7 +252,15 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
       body: 'Check your connection, then try again.',
       action: 'Try again',
       onAction: () => ref.invalidate(nearbyPlacesProvider),
+      align: _align(context),
     );
+  }
+
+  /// Text above the wheel is centred; beside a wheel on its side it starts
+  /// at the left edge.
+  static TextAlign _align(BuildContext context) {
+    final Size screen = MediaQuery.sizeOf(context);
+    return screen.width > screen.height ? TextAlign.start : TextAlign.center;
   }
 }
 
@@ -359,35 +371,6 @@ class _ArcLayout extends StatelessWidget {
   }
 }
 
-/// The states with no wheel: the Filters button and a message below it.
-class _Message extends StatelessWidget {
-  const _Message({required this.title, required this.child});
-
-  final Widget title;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    bottom: false,
-    child: Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.lg,
-        AppSpacing.xl,
-        AppNavMetrics.clearance(MediaQuery.paddingOf(context).bottom),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          title,
-          const SizedBox(height: AppSpacing.md),
-          Expanded(child: child),
-        ],
-      ),
-    ),
-  );
-}
-
 /// Nothing for the first 300 ms, since a quick answer needs no placeholder,
 /// then a skeleton of the count, the name, the rating line and the wheel,
 /// each where it will be.
@@ -422,7 +405,11 @@ class _LoadingState extends State<_Loading> {
   @override
   Widget build(BuildContext context) {
     if (!_show) {
-      return _Message(title: widget.title, child: const SizedBox.shrink());
+      return _ArcLayout(
+        title: widget.title,
+        top: const SizedBox.shrink(),
+        wheel: const SizedBox.shrink(),
+      );
     }
     final bool wide =
         MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
@@ -492,47 +479,15 @@ class _ChooseFirst extends StatelessWidget {
   final VoidCallback onChoose;
 
   @override
-  Widget build(BuildContext context) {
-    final bool wide =
-        MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
-    final TextAlign align = wide ? TextAlign.start : TextAlign.center;
-    // Large text can make this taller than the room above the wheel.
-    return Center(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: wide
-              ? CrossAxisAlignment.start
-              : CrossAxisAlignment.center,
-          children: <Widget>[
-            Text(
-              'What are you after today?',
-              textAlign: align,
-              style: const TextStyle(
-                fontSize: 20,
-                height: 1.25,
-                fontWeight: FontWeight.w800,
-                color: AppColors.ink,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Choose how far to go and how good it should be, and the wheel '
-              'fills with places that fit.',
-              textAlign: align,
-              style: const TextStyle(
-                fontSize: 15,
-                height: 1.45,
-                color: AppColors.muted,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            FilledButton(onPressed: onChoose, child: const Text('Choose')),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => StatusMessage(
+    title: 'What are you after today?',
+    body:
+        'Choose how far to go and how good it should be, and the wheel '
+        'fills with places that fit.',
+    action: 'Choose',
+    onAction: onChoose,
+    align: _SpinScreenState._align(context),
+  );
 }
 
 /// The wheel with no places on it: the same shape, in grey. Dashed, it

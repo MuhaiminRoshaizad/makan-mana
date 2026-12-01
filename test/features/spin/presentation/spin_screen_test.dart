@@ -237,7 +237,7 @@ void main() {
       await loaded(tester);
       expect(phone.asks, 0);
       expect(find.text('Find places near you'), findsOneWidget);
-      expect(find.text('Choose a spot on the map'), findsOneWidget);
+      expect(find.text('Drop a pin instead'), findsOneWidget);
       await tester.tap(find.text('Use my location'));
       await loaded(tester);
       expect(phone.asks, 1);
@@ -400,6 +400,43 @@ void main() {
       comeBack(tester);
       await loaded(tester);
       expect(find.text('Location is turned off'), findsOneWidget);
+    });
+
+    testWidgets('a location problem sits above the grey wheel, as before the '
+        'filters are chosen, and fits with large text both ways round', (
+      WidgetTester tester,
+    ) async {
+      await show(tester, location: _Location(const PositionUnavailable()));
+      await loaded(tester);
+      // Upright the arrow sits 43% of the way down; everything ends above.
+      expect(
+        tester.getRect(find.text('Drop a pin instead')).bottom,
+        lessThanOrEqualTo(915 * 0.43),
+      );
+      expect(
+        tester.getRect(find.text("Couldn't tell where you are")).top,
+        greaterThan(tester.getRect(find.textContaining('Within')).bottom),
+      );
+      await show(
+        tester,
+        location: _Location(const PositionUnavailable()),
+        scaler: const _DampedScaler(),
+      );
+      await loaded(tester);
+      expect(tester.takeException(), isNull);
+      await show(
+        tester,
+        location: _Location(const PositionUnavailable()),
+        size: const Size(915, 412),
+        padding: const EdgeInsets.only(left: 48),
+        scaler: const _DampedScaler(),
+      );
+      await loaded(tester);
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getRect(find.text('Try again')).right,
+        lessThanOrEqualTo(915 / 2),
+      );
     });
 
     testWidgets('no position offers to try again', (WidgetTester tester) async {
