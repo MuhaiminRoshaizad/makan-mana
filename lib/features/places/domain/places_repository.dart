@@ -13,7 +13,8 @@ class SearchArea {
   final double latitude;
   final double longitude;
 
-  /// Up to 50 km, the most Nearby Search accepts (docs/decisions.md 004).
+  /// How far round the centre to look. The app always asks for 15 km, the
+  /// reach of the bundled list (docs/decisions.md 017).
   final int radiusMetres;
 }
 

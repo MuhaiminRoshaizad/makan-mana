@@ -1,50 +1,44 @@
 # Makan Mana
 
 A lunch picker for an office that can never decide where to eat. It fills a
-wheel with the restaurants around you, keeps the ones that pass your filters,
-and one spin settles it.
+wheel with the places to eat around you, keeps the ones that pass your
+filters, and one spin settles it.
 
-There is no account and no server. The places, with their ratings and review
-counts, come from a list built into the app, and your location is used only
-while it is open.
+There is no account and no server. Places, with their ratings, review counts,
+weekly hours and a few reviews, come from a list bundled into the app at
+build time. Your location is read only while the app is open and never leaves
+the phone.
 
-## What it does
+## Features
 
-- **Spin** a wheel of every nearby place that passes the filters, up to 20.
-  Throw it with a finger or tap Spin. It slows peg by peg and can bounce back
-  off the arrow at the last moment. The place it lands on opens with its
-  rating, reviews and distance, and a button to Open in Google Maps.
-- **Filters** keep places by minimum rating and minimum number of reviews,
-  and by whether they are open now where the places list knows.
-- **Map** shows the same places as pins in their wheel colours, with the
-  search radius drawn as a circle you can widen up to 50 km.
-- **Location** is your live position, asked for the first time you search. If
-  you would rather not share it, drop a pin on the map instead.
+| Area     | What it does |
+|----------|--------------|
+| Spin     | A wheel of the nearest places that pass the filters (5, 10, 20 or all). Throw it with a finger or tap Spin; it slows peg by peg and can roll back off the arrow at the last moment. |
+| Filters  | Distance (500 m to 15 km), kind of place, minimum rating, minimum reviews, open now, and how many go on the wheel. Kept between launches. |
+| Map      | The same places as pins in their wedge colours, with the distance drawn as a ring. A spin on the map hops across pins and lands on one. |
+| Place    | One card for the wheel and the map, at three heights: the name and figures, then hours and buttons, then the reviews. Opens the place in Google Maps. |
+| Location | Live position, asked for the first time you search. Without it, you drop a pin on the map instead. |
 
 ## Status
 
-In development. The Spin tab works, with its filters and result; location
-and the map are being built.
-
-## Documentation
-
-| Doc                             | Covers                              |
-|---------------------------------|-------------------------------------|
-| [Decisions](docs/decisions.md)  | Why the app is built the way it is  |
+In use on Android by its developer. Spin, Filters, Map, the place card and the
+opening animation are built. iOS compiles on CI but has not been run on a
+device.
 
 ## Getting started
 
-Requires Flutter 3.44.6 (pinned in `pubspec.yaml`). Runs on Android and iOS.
+Requires Flutter 3.44.6 (pinned in `pubspec.yaml`) and JDK 21 for Android
+builds. iOS needs 15.5 or later.
 
 ```bash
 flutter pub get
 flutter run --dart-define=MAKAN_MANA_DEMO=true
 ```
 
-The demo build fills the wheel with 20 made-up places. A normal build reads
-the places list from `assets/places/places.private.json`, which is prepared
-on the developer's computer and never committed, so a build without it says
-it has no places.
+The demo build fills the wheel with 20 made-up places round Dataran Merdeka.
+A normal build reads `assets/places/places.private.json`, which is never
+committed; without it the app says it has no places. See
+[Infrastructure](docs/infrastructure.md) for where that file comes from.
 
 Before committing:
 
@@ -54,9 +48,13 @@ flutter analyze
 flutter test
 ```
 
-GitHub Actions runs the same checks and a debug Android build on every push
-to `main` and every pull request, and builds the iOS app on macOS
-(`.github/workflows/ci.yml`).
+## Documentation
+
+| Doc                                         | Covers |
+|---------------------------------------------|--------|
+| [Architecture](docs/architecture.md)        | Folder layout, layers, state, routing and the main components |
+| [Infrastructure](docs/infrastructure.md)    | Places data, map tiles, CI, builds and private files |
+| [Decisions](docs/decisions.md)              | Architecture decision records: what was chosen and why |
 
 ## Credits
 
