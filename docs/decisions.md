@@ -80,8 +80,13 @@ off, the user drops a pin on the map. There is no saved home pin.
 The location is read again each time the app returns to the front and when
 You is tapped, since Android keeps the app's process alive in the
 background and a single reading went stale after the phone moved. It is not
-tracked while the app is open, so the wheel does not change under a spin.
-Moves under 100 m are ignored as GPS wander.
+tracked while the app is open, and a spin holds any new reading until its
+card closes, so the wheel never changes under a spin. Moves under 100 m are
+ignored as GPS wander, and no reading older than 10 minutes is used. While
+it checks, the Spin tab says so on the count line; after a real move, a
+toast says the places were updated. On the map, You has the crosshair icon
+and doubles as the locate button: it brings the map back to you as well as
+searching round you.
 
 The pin stays at the centre of the map and the map moves under it. It lifts
 while a finger is on the map, and the spot under its tip once the map stops

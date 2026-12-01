@@ -64,10 +64,16 @@ The places a screen shows are worked out by a chain of providers in
 `LocationNotifier` holds one reading of the location at a time. It takes one
 when the app starts, again each time the app comes back to the front, and
 again when You is tapped on the map. A new reading within 100 m of the last
-is treated as GPS wander and ignored, so the wheel is not reshuffled; a
-return with no position keeps the last one. If no fix arrives within 10 s,
-the phone's last known position is used only when under 10 minutes old.
-While the app stays open the places do not follow the phone.
+is treated as GPS wander and ignored, so the wheel is not reshuffled. No
+reading is trusted once it is 10 minutes old: a return with no new position
+keeps the last one only that long, and when no fix arrives within 10 s the
+phone's last known position is used only if it is that recent. While the
+app stays open the places do not follow the phone.
+
+While a reading is taken over an existing one, `locationCheckingProvider` is
+true and the Spin tab shows "Checking where you are" with the wheel faded.
+A spin holds new readings (`LocationNotifier.hold`) until its card closes,
+so the places never change under a spin. A real move shows a toast.
 
 Both tabs watch `wheelPlacesProvider`, so the wheel and the map always show
 the same places in the same order, and a pin takes its wedge's colour.

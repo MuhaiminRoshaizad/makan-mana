@@ -9,6 +9,8 @@ import '../../../core/format/formatters.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/spin_button.dart';
 import '../../../core/widgets/status_message.dart';
+import '../../../core/widgets/toast.dart';
+import '../../location/domain/location_repository.dart';
 import '../../location/presentation/location_message.dart';
 import '../../location/presentation/location_providers.dart';
 import '../../places/domain/place.dart';
@@ -53,13 +55,27 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
   void initState() {
     super.initState();
     _lifecycle;
+    _location;
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
     _result?.cancel();
+    _location.release(this);
     super.dispose();
+  }
+
+  /// Read once in initState, since [dispose] cannot use ref.
+  late final LocationNotifier _location = ref.read(locationProvider.notifier);
+
+  /// The places on the wheel stay as they were from a spin's start until
+  /// its card closes; a new location waits until then.
+  void _hold() => _location.hold(this);
+
+  void _closeCard() {
+    setState(() => _won = null);
+    _location.release(this);
   }
 
   void _landed(Place place) {
@@ -82,11 +98,11 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
           child: PlaceCardHost(
             place: won,
             won: true,
-            onClose: () => setState(() => _won = null),
+            onClose: _closeCard,
             onSeeOnMap: won == null
                 ? null
                 : () {
-                    setState(() => _won = null);
+                    _closeCard();
                     ref.read(aloneOnMapProvider.notifier).show(won.id);
                   },
             onSpinAgain: () {
@@ -105,6 +121,19 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
     // same sheet. The tab needs no title: the tab bar names it.
     final PlaceFilters filters = ref.watch(filtersProvider);
     final bool chosen = ref.watch(filtersChosenProvider);
+    final bool checking = ref.watch(locationCheckingProvider);
+    // A real move changes the places; say why the wheel looks different.
+    // Readings within GPS wander never reach here.
+    ref.listen(locationProvider, (
+      AsyncValue<LocationState>? was,
+      AsyncValue<LocationState> now,
+    ) {
+      if (was?.value is Located &&
+          now.value is Located &&
+          ref.read(pinProvider) == null) {
+        showToast(context, 'Places updated for where you are now');
+      }
+    });
     final String around = ref.watch(pinProvider) != null
         ? 'your pin'
         : demoMode
@@ -129,17 +158,23 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
     ) when list.isNotEmpty) {
       return _ArcLayout(
         title: title,
-        top: _readout(list),
-        wheel: SpinWheel(
-          key: _wheel,
-          names: <String>[for (final Place p in list) p.shownName.title],
-          labelsEndAbove: _ArcLayout.labelsEndAbove(context),
-          onLanded: (int i) => _landed(list[i]),
-          onCurrent: (int i) => setState(() => _current = i),
-          onSpinning: (bool on) => setState(() {
-            _spinning = on;
-            if (on) _won = null;
-          }),
+        top: _readout(list, checking: checking),
+        wheel: _Fading(
+          faded: checking,
+          child: SpinWheel(
+            key: _wheel,
+            names: <String>[for (final Place p in list) p.shownName.title],
+            labelsEndAbove: _ArcLayout.labelsEndAbove(context),
+            onLanded: (int i) => _landed(list[i]),
+            onCurrent: (int i) => setState(() => _current = i),
+            onSpinning: (bool on) {
+              if (on) _hold();
+              setState(() {
+                _spinning = on;
+                if (on) _won = null;
+              });
+            },
+          ),
         ),
         spinButton: SpinButton(
           onPressed: _spinning ? null : () => _wheel.currentState?.spin(),
@@ -167,7 +202,7 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
     );
   }
 
-  Widget _readout(List<Place> list) {
+  Widget _readout(List<Place> list, {bool checking = false}) {
     final int? at = _current;
     final Place? here = at != null && at < list.length ? list[at] : null;
     final Size screen = MediaQuery.sizeOf(context);
@@ -178,6 +213,7 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
       name: here?.shownName.title ?? '',
       detail: here == null ? '' : _detail(here),
       align: screen.width > screen.height ? TextAlign.start : TextAlign.center,
+      checking: checking,
     );
   }
 
@@ -411,6 +447,24 @@ class _LoadingState extends State<_Loading> {
       ),
     );
   }
+}
+
+/// The wheel, half faded while the location is checked again. It still
+/// spins; a new location waits for the spin and its card.
+class _Fading extends StatelessWidget {
+  const _Fading({required this.faded, required this.child});
+
+  final bool faded;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedOpacity(
+    opacity: faded ? 0.5 : 1,
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : AppMotion.short,
+    child: child,
+  );
 }
 
 class _Bone extends StatelessWidget {

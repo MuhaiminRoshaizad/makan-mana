@@ -177,13 +177,15 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     });
   }
 
-  /// Back to searching round the phone, with a fresh reading of where it
-  /// is, asking for location if need be.
+  /// Back to searching round the phone: the map comes home to you with a
+  /// fresh reading of where you are, asking for location if need be. So
+  /// You doubles as the locate button.
   void _useYou() {
     final LocationState? here = ref.read(locationProvider).value;
     setState(() {
       _selected = null;
       _hint = false;
+      if (here is Located || demoMode) _recentre++;
     });
     // The demo searches round its own spot, with no location to wait for.
     if (here is Located || demoMode) {
@@ -535,7 +537,7 @@ class _ModePill extends StatelessWidget {
                   label: 'You',
                   on: !pin,
                   onTap: onYou,
-                  icon: CupertinoIcons.location_fill,
+                  icon: CupertinoIcons.scope,
                 ),
                 _ModeButton(
                   label: 'Pin',

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator;
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_tokens.dart';
@@ -17,9 +18,14 @@ class WheelReadout extends StatelessWidget {
     required this.name,
     required this.detail,
     this.align = TextAlign.center,
+    this.checking = false,
   });
 
   final String count;
+
+  /// The location is being read again: the count line says so, with a
+  /// small turning mark, until the reading lands.
+  final bool checking;
   final String name;
   final String detail;
   final TextAlign align;
@@ -52,7 +58,10 @@ class WheelReadout extends StatelessWidget {
             child: Column(
               crossAxisAlignment: cross,
               children: <Widget>[
-                _line(count, small, lineRoom),
+                if (checking)
+                  _checking(small, lineRoom)
+                else
+                  _line(count, small, lineRoom),
                 const SizedBox(height: _gap),
                 Expanded(
                   child: FittedName(name: name, align: align),
@@ -66,6 +75,28 @@ class WheelReadout extends StatelessWidget {
       },
     );
   }
+
+  Widget _checking(TextScaler scaler, double room) => SizedBox(
+    height: room,
+    child: Row(
+      mainAxisAlignment: align == TextAlign.center
+          ? MainAxisAlignment.center
+          : MainAxisAlignment.start,
+      children: <Widget>[
+        CupertinoActivityIndicator(radius: scaler.scale(_Type.smallSize) / 2),
+        const SizedBox(width: AppSpacing.sm),
+        Flexible(
+          child: Text(
+            'Checking where you are',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textScaler: scaler,
+            style: _Type.small,
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _line(String text, TextScaler scaler, double room) => SizedBox(
     height: room,

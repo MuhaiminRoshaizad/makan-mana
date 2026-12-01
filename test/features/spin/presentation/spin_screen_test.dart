@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:makan_mana/core/clock/clock.dart';
 import 'package:makan_mana/core/theme/app_theme.dart';
 import 'package:makan_mana/features/location/domain/location_repository.dart';
 import 'package:makan_mana/features/location/presentation/location_providers.dart';
@@ -54,8 +57,11 @@ class _Location implements LocationRepository {
   int appSettings = 0;
   int locationSettings = 0;
 
+  /// While set, a reading waits for it, like a slow GPS fix.
+  Completer<LocationState>? slow;
+
   @override
-  Future<LocationState> current() async => state;
+  Future<LocationState> current() async => slow?.future ?? state;
 
   @override
   Future<LocationState> ask() async {
@@ -111,6 +117,7 @@ void main() {
     PlaceFilters? filters,
     _Location? location,
     FiltersStore? store,
+    DateTime Function()? clock,
     TextScaler scaler = TextScaler.noScaling,
     Size size = const Size(412, 915),
     EdgeInsets padding = const EdgeInsets.only(top: 24, bottom: 48),
@@ -129,6 +136,7 @@ void main() {
           if (filters != null)
             filtersProvider.overrideWithBuild((_, _) => filters),
           if (store != null) filtersStoreProvider.overrideWithValue(store),
+          if (clock != null) clockProvider.overrideWithValue(clock),
         ],
         child: MaterialApp(
           theme: buildAppTheme(),
@@ -295,6 +303,66 @@ void main() {
       expect(repo.searches, 2);
     });
 
+    testWidgets('while it checks again, the count line says so and the old '
+        'wheel stays; a move then updates the places and says so', (
+      WidgetTester tester,
+    ) async {
+      final _Repo repo = _Repo();
+      final _Location phone = _Location(const Located(3.1478, 101.6953));
+      await show(tester, repo: repo, location: phone);
+      await loaded(tester);
+      phone.slow = Completer<LocationState>();
+      comeBack(tester);
+      await tester.pump();
+      expect(find.text('Checking where you are'), findsOneWidget);
+      expect(find.text('15 places on the wheel'), findsNothing);
+      expect(find.byType(SpinWheel), findsOneWidget);
+      phone.slow!.complete(const Located(3.1658, 101.6953));
+      phone.slow = null;
+      await loaded(tester);
+      expect(find.text('Checking where you are'), findsNothing);
+      expect(repo.searches, 2);
+      expect(find.text('Places updated for where you are now'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+    });
+
+    testWidgets('no new position more than 10 minutes after the last '
+        'reading says it could not tell', (WidgetTester tester) async {
+      DateTime now = DateTime(2026, 12, 1, 12);
+      final _Location phone = _Location(const Located(3.1478, 101.6953));
+      await show(tester, location: phone, clock: () => now);
+      await loaded(tester);
+      now = now.add(const Duration(minutes: 11));
+      phone.state = const PositionUnavailable();
+      comeBack(tester);
+      await loaded(tester);
+      expect(find.text("Couldn't tell where you are"), findsOneWidget);
+    });
+
+    testWidgets('a spin and its card keep their places; a move waits until '
+        'the card closes', (WidgetTester tester) async {
+      final _Repo repo = _Repo();
+      final _Location phone = _Location(const Located(3.1478, 101.6953));
+      await show(tester, repo: repo, location: phone);
+      await loaded(tester);
+      await tester.tap(find.widgetWithText(FilledButton, 'Spin'));
+      await tester.pump(const Duration(milliseconds: 100));
+      phone.state = const Located(3.1658, 101.6953);
+      comeBack(tester);
+      for (int i = 0; i < 12 * 60; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        if (find.text('Today you are eating at').evaluate().isNotEmpty) break;
+      }
+      await tester.pumpAndSettle();
+      expect(repo.searches, 1);
+      await tester.tap(find.text('Rating'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('See on map'));
+      await loaded(tester);
+      expect(repo.searches, 2);
+      await tester.pump(const Duration(seconds: 6));
+    });
+
     testWidgets('a reading within GPS wander of the last keeps the places '
         'as they were', (WidgetTester tester) async {
       final _Repo repo = _Repo();
@@ -306,6 +374,7 @@ void main() {
       comeBack(tester);
       await loaded(tester);
       expect(repo.searches, 1);
+      expect(find.text('Places updated for where you are now'), findsNothing);
     });
 
     testWidgets('no new position on coming back keeps the last one', (

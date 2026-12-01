@@ -354,14 +354,16 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
   });
 
-  testWidgets('tapping You reads the location again, so the map follows a '
-      'move', (WidgetTester tester) async {
+  testWidgets('tapping You brings the map back to you and reads the '
+      'location again, so the map follows a move', (WidgetTester tester) async {
     await show(tester);
     await settle(tester);
     expect(shown!.you, here);
+    final int recentred = shown!.recentre;
     phone.state = const Located(3.1658, 101.6953);
     await tester.tap(find.bySemanticsLabel('You'));
     await settle(tester);
+    expect(shown!.recentre, greaterThan(recentred));
     expect(shown!.you, (latitude: 3.1658, longitude: 101.6953));
     expect(shown!.latitude, 3.1658);
     await tester.pump(const Duration(seconds: 4));
