@@ -177,7 +177,8 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     });
   }
 
-  /// Back to searching round the phone, asking for location if need be.
+  /// Back to searching round the phone, with a fresh reading of where it
+  /// is, asking for location if need be.
   void _useYou() {
     final LocationState? here = ref.read(locationProvider).value;
     setState(() {
@@ -187,6 +188,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     // The demo searches round its own spot, with no location to wait for.
     if (here is Located || demoMode) {
       ref.read(pinProvider.notifier).clear();
+      if (here is Located) ref.read(locationProvider.notifier).recheck();
     } else {
       // The pin stays until location comes through.
       ref.read(locationProvider.notifier).ask();

@@ -10,8 +10,12 @@ class GeolocatorLocationRepository implements LocationRepository {
   const GeolocatorLocationRepository();
 
   /// Long enough for a first fix outdoors; past it, the last known position
-  /// will do for finding lunch.
+  /// will do for finding lunch if it is recent.
   static const Duration _wait = Duration(seconds: 10);
+
+  /// How old the phone's last known position may be and still stand in for
+  /// a fresh one. An older one may be from somewhere else entirely.
+  static const Duration _recent = Duration(minutes: 10);
 
   @override
   Future<LocationState> current() async {
@@ -53,7 +57,9 @@ class GeolocatorLocationRepository implements LocationRepository {
       return Located(p.latitude, p.longitude);
     } on TimeoutException {
       final Position? last = await Geolocator.getLastKnownPosition();
-      if (last != null) return Located(last.latitude, last.longitude);
+      if (last != null && DateTime.now().difference(last.timestamp) < _recent) {
+        return Located(last.latitude, last.longitude);
+      }
       return const PositionUnavailable();
     } on LocationServiceDisabledException {
       return const LocationOff();

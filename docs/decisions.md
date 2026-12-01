@@ -77,6 +77,12 @@ Search starts from the phone's live location, asked for the first time the
 user searches and used only while the app is open. If location is refused or
 off, the user drops a pin on the map. There is no saved home pin.
 
+The location is read again each time the app returns to the front and when
+You is tapped, since Android keeps the app's process alive in the
+background and a single reading went stale after the phone moved. It is not
+tracked while the app is open, so the wheel does not change under a spin.
+Moves under 100 m are ignored as GPS wander.
+
 The pin stays at the centre of the map and the map moves under it. It lifts
 while a finger is on the map, and the spot under its tip once the map stops
 is the search centre. Dragging the pin itself was rejected because the

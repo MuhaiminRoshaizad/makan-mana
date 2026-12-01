@@ -61,6 +61,14 @@ The places a screen shows are worked out by a chain of providers in
 3. `wheelPlacesProvider` applies `filtersProvider` to that list. Changing a
    filter refilters in memory without searching again.
 
+`LocationNotifier` holds one reading of the location at a time. It takes one
+when the app starts, again each time the app comes back to the front, and
+again when You is tapped on the map. A new reading within 100 m of the last
+is treated as GPS wander and ignored, so the wheel is not reshuffled; a
+return with no position keeps the last one. If no fix arrives within 10 s,
+the phone's last known position is used only when under 10 minutes old.
+While the app stays open the places do not follow the phone.
+
 Both tabs watch `wheelPlacesProvider`, so the wheel and the map always show
 the same places in the same order, and a pin takes its wedge's colour.
 

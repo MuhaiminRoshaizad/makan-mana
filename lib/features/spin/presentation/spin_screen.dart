@@ -9,7 +9,6 @@ import '../../../core/format/formatters.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/spin_button.dart';
 import '../../../core/widgets/status_message.dart';
-import '../../location/domain/location_repository.dart';
 import '../../location/presentation/location_message.dart';
 import '../../location/presentation/location_providers.dart';
 import '../../places/domain/place.dart';
@@ -34,14 +33,10 @@ class SpinScreen extends ConsumerStatefulWidget {
 }
 
 class _SpinScreenState extends ConsumerState<SpinScreen> {
-  /// Coming back from Settings may have changed the answer: check again
-  /// unless the wheel already knows where it is.
+  /// The phone may have moved, or Settings changed, while the app was away:
+  /// read the location again on every return. Both tabs share the result.
   late final AppLifecycleListener _lifecycle = AppLifecycleListener(
-    onResume: () {
-      if (ref.read(locationProvider).value is! Located) {
-        ref.read(locationProvider.notifier).recheck();
-      }
-    },
+    onResume: () => ref.read(locationProvider.notifier).recheck(),
   );
 
   int? _current;

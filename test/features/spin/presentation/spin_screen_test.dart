@@ -276,6 +276,63 @@ void main() {
       expect(find.byType(SpinWheel), findsOneWidget);
     });
 
+    void comeBack(WidgetTester tester) {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    }
+
+    testWidgets('coming back to the app reads the location again, and the '
+        'places follow a move', (WidgetTester tester) async {
+      final _Repo repo = _Repo();
+      final _Location phone = _Location(const Located(3.1478, 101.6953));
+      await show(tester, repo: repo, location: phone);
+      await loaded(tester);
+      expect(repo.searches, 1);
+      // About 2 km north, as after opening the app somewhere else.
+      phone.state = const Located(3.1658, 101.6953);
+      comeBack(tester);
+      await loaded(tester);
+      expect(repo.searches, 2);
+    });
+
+    testWidgets('a reading within GPS wander of the last keeps the places '
+        'as they were', (WidgetTester tester) async {
+      final _Repo repo = _Repo();
+      final _Location phone = _Location(const Located(3.1478, 101.6953));
+      await show(tester, repo: repo, location: phone);
+      await loaded(tester);
+      // About 30 m.
+      phone.state = const Located(3.14807, 101.6953);
+      comeBack(tester);
+      await loaded(tester);
+      expect(repo.searches, 1);
+    });
+
+    testWidgets('no new position on coming back keeps the last one', (
+      WidgetTester tester,
+    ) async {
+      final _Repo repo = _Repo();
+      final _Location phone = _Location(const Located(3.1478, 101.6953));
+      await show(tester, repo: repo, location: phone);
+      await loaded(tester);
+      phone.state = const PositionUnavailable();
+      comeBack(tester);
+      await loaded(tester);
+      expect(repo.searches, 1);
+      expect(find.byType(SpinWheel), findsOneWidget);
+    });
+
+    testWidgets('location switched off while away shows as off on coming '
+        'back', (WidgetTester tester) async {
+      final _Location phone = _Location(const Located(3.1478, 101.6953));
+      await show(tester, location: phone);
+      await loaded(tester);
+      phone.state = const LocationOff();
+      comeBack(tester);
+      await loaded(tester);
+      expect(find.text('Location is turned off'), findsOneWidget);
+    });
+
     testWidgets('no position offers to try again', (WidgetTester tester) async {
       final _Location phone = _Location(const PositionUnavailable());
       await show(tester, location: phone);

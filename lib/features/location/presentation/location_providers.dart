@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../places/domain/places_repository.dart';
 import '../data/geolocator_location_repository.dart';
 import '../domain/location_repository.dart';
 
@@ -36,8 +37,30 @@ class LocationNotifier extends AsyncNotifier<LocationState> {
     }
   }
 
-  /// Checks again, as after coming back from Settings.
+  /// A new reading closer than this to the last is taken as GPS wander and
+  /// leaves the places on the wheel as they were.
+  static const double wander = 100;
+
+  /// Reads the location again: each time the app comes back to the front,
+  /// since the phone may have moved while it was away, and after Settings.
+  /// A phone that knew where it was keeps that when no new position comes.
   Future<void> recheck() async {
-    state = await AsyncValue.guard(_repo.current);
+    final LocationState? was = state.value;
+    final AsyncValue<LocationState> now = await AsyncValue.guard(_repo.current);
+    if (was is Located) {
+      final LocationState? fresh = now.value;
+      if (now.hasError || fresh is PositionUnavailable) return;
+      if (fresh is Located &&
+          distanceMetres(
+                was.latitude,
+                was.longitude,
+                fresh.latitude,
+                fresh.longitude,
+              ) <
+              wander) {
+        return;
+      }
+    }
+    state = now;
   }
 }
