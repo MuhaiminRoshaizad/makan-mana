@@ -607,3 +607,23 @@ side the text starts at the left, beside the wheel.
 The tab never looks empty, and the grey wheel sits where the real one will
 appear. `StatusMessage` text is a little smaller everywhere, the map's
 messages included, so it fits the room above the arrow at large text sizes.
+
+## 027: A card from the wheel leads back to it
+
+### Context
+
+On a card sent from the wheel with See on map, Spin again hopped across the
+map's pins, and nothing on the card led back to the wheel the spin came
+from. Back took up to three presses to get there.
+
+### Decision
+
+On a card sent from the wheel, Spin again returns to the Spin tab and spins
+the wheel, and one Back returns to the wheel as it landed. Either way every
+place comes back on the map. On a card from a spin made on the map, Spin
+again still spins on the map, and a tapped pin's card has no Spin again.
+
+### Consequences
+
+`backToWheelProvider` is the way back, as `aloneOnMapProvider` is the way
+there: the shell opens the Spin tab and the Spin tab spins.

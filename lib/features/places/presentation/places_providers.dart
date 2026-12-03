@@ -96,6 +96,28 @@ class AloneOnMapNotifier extends Notifier<String?> {
   void clear() => state = null;
 }
 
+/// The way back from a card the wheel sent to the map: the Spin tab opens,
+/// and the wheel spins again when [spin] says so.
+class BackToWheel {
+  const BackToWheel({required this.spin});
+
+  final bool spin;
+}
+
+/// The last card sent back to the wheel. Each sending is a new value, so
+/// listeners hear every one.
+final NotifierProvider<BackToWheelNotifier, BackToWheel?> backToWheelProvider =
+    NotifierProvider<BackToWheelNotifier, BackToWheel?>(
+      BackToWheelNotifier.new,
+    );
+
+class BackToWheelNotifier extends Notifier<BackToWheel?> {
+  @override
+  BackToWheel? build() => null;
+
+  void send({required bool spin}) => state = BackToWheel(spin: spin);
+}
+
 /// Where a map with no location to go on starts: the middle of the places.
 final FutureProvider<LatLon?> mapStartProvider = FutureProvider<LatLon?>(
   (Ref ref) => ref.watch(placesRepositoryProvider).middle(),

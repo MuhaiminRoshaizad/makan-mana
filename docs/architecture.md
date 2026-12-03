@@ -84,6 +84,7 @@ Other state:
 |-------------------------|-------|
 | `filtersChosenProvider` | Whether the filters were ever chosen; until then the wheel is empty and asks |
 | `aloneOnMapProvider`    | The one place the map shows on its own after See on map |
+| `backToWheelProvider`   | A card sent from the wheel going back to it, to spin again or not |
 | `mapStartProvider`      | Where a map with no location starts: the middle of the list |
 | `clockProvider`         | The time now, fixed in tests, for open and closed |
 | `routerProvider`        | The `GoRouter` |

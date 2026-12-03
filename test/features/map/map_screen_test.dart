@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:makan_mana/core/theme/app_theme.dart';
+import 'package:makan_mana/app/tab_root.dart';
 import 'package:makan_mana/core/theme/app_tokens.dart';
 import 'package:makan_mana/features/location/domain/location_repository.dart';
 import 'package:makan_mana/features/location/presentation/location_providers.dart';
@@ -100,6 +101,7 @@ void main() {
     FiltersStore? store,
     TextScaler scaler = TextScaler.noScaling,
     bool reduceMotion = false,
+    bool inTab = false,
   }) async {
     await tester.binding.setSurfaceSize(const Size(412, 915));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -136,7 +138,11 @@ void main() {
             ).copyWith(textScaler: scaler, disableAnimations: reduceMotion),
             child: child!,
           ),
-          home: Scaffold(body: MapScreen(random: math.Random(7))),
+          home: Scaffold(
+            body: inTab
+                ? TabRoot(child: MapScreen(random: math.Random(7)))
+                : MapScreen(random: math.Random(7)),
+          ),
         ),
       ),
     );
@@ -528,6 +534,58 @@ void main() {
       shown!.onPinTap(other);
       await tester.pumpAndSettle();
       expect(find.text('Today you are eating at'), findsNothing);
+    });
+  });
+
+  group('a card sent from the wheel', () {
+    Future<void> sent(WidgetTester tester) async {
+      container.read(aloneOnMapProvider.notifier).show(shown!.places[3].id);
+      await tester.pumpAndSettle();
+      expect(find.text('Today you are eating at'), findsOneWidget);
+      await tester.tap(find.text('Rating'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Spin again goes back to the wheel to spin it, with every '
+        'place back on the map', (WidgetTester tester) async {
+      await show(tester);
+      await sent(tester);
+      final int rings = shown!.ringTick;
+      await tester.tap(find.text('Spin again'));
+      await tester.pumpAndSettle();
+      expect(container.read(backToWheelProvider)?.spin, isTrue);
+      expect(shown!.aloneId, isNull);
+      expect(find.text('Today you are eating at'), findsNothing);
+      // No spin on the map.
+      expect(shown!.ringTick, rings);
+    });
+
+    testWidgets('one Back goes back to the wheel as it landed', (
+      WidgetTester tester,
+    ) async {
+      await show(tester, inTab: true);
+      await sent(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(container.read(backToWheelProvider)?.spin, isFalse);
+      expect(shown!.aloneId, isNull);
+      expect(find.text('Today you are eating at'), findsNothing);
+    });
+
+    testWidgets("a spin made on the map keeps its Spin again on the map", (
+      WidgetTester tester,
+    ) async {
+      await show(tester, reduceMotion: true);
+      await tester.tap(find.text('Spin'));
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.text('Rating'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Spin again'));
+      await tester.pump();
+      await tester.pump();
+      expect(container.read(backToWheelProvider), isNull);
+      expect(shown!.ringTick, 2);
     });
   });
 

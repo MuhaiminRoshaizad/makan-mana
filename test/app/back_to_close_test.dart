@@ -60,6 +60,20 @@ void main() {
     expect(tab(tester), 1);
   });
 
+  testWidgets('a card sent back from the map opens the Spin tab', (
+    WidgetTester tester,
+  ) async {
+    await openApp(tester);
+    await tester.tap(find.bySemanticsLabel('Map').last);
+    await tester.pumpAndSettle();
+    expect(tab(tester), 1);
+    ProviderScope.containerOf(
+      tester.element(find.byType(FloatingNav)),
+    ).read(backToWheelProvider.notifier).send(spin: false);
+    await tester.pumpAndSettle();
+    expect(tab(tester), 0);
+  });
+
   testWidgets('Back on Map goes to Spin; on Spin it asks once, and a second '
       'Back closes the app', (WidgetTester tester) async {
     await openApp(tester);

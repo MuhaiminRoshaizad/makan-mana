@@ -44,6 +44,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
   /// Whether the card shows a spin's winner rather than a tapped pin.
   bool _won = false;
+
+  /// Whether that winner came from the wheel, so its card leads back there.
+  bool _fromWheel = false;
   bool _tilted = true;
   int _recentre = 0;
   LatLon? _focus;
@@ -88,6 +91,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     setState(() {
       _spinning = true;
       _selected = null;
+      _fromWheel = false;
     });
     Place pick(String? not) {
       while (true) {
@@ -145,7 +149,15 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       if (id == null && _won) _recentre++;
       _selected = id;
       _won = false;
+      _fromWheel = false;
     });
+  }
+
+  /// Closes a card the wheel sent here, with every place back on the map,
+  /// and returns to the Spin tab, where the wheel spins again if [spin].
+  void _backToWheel({required bool spin}) {
+    _select(null);
+    ref.read(backToWheelProvider.notifier).send(spin: spin);
   }
 
   /// Flies in on [place], sent from the wheel, with a ring where it stands
@@ -157,6 +169,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       _hint = false;
       _selected = place.id;
       _won = true;
+      _fromWheel = true;
       _focus = at;
       _focusTick++;
       _ringAt = at;
@@ -429,12 +442,15 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 place: selected,
                 won: _won,
                 onClose: () => _select(null),
-                onSpinAgain: _won
-                    ? () {
+                onSpinAgain: !_won
+                    ? null
+                    : _fromWheel
+                    ? () => _backToWheel(spin: true)
+                    : () {
                         _select(null);
                         _spin(list);
-                      }
-                    : null,
+                      },
+                onBack: _fromWheel ? () => _backToWheel(spin: false) : null,
                 onGone: () => setState(() => _cardFor = null),
               ),
             ),

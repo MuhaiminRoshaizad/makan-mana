@@ -28,6 +28,10 @@ class AppShell extends ConsumerWidget {
     ref.listen<String?>(aloneOnMapProvider, (String? _, String? now) {
       if (now != null && shell.currentIndex != 1) _select(ref, 1);
     });
+    // And a card it sent there, going back, opens the Spin tab.
+    ref.listen<BackToWheel?>(backToWheelProvider, (_, BackToWheel? now) {
+      if (now != null && shell.currentIndex != 0) _select(ref, 0);
+    });
     return Scaffold(
       // The keyboard covers the bar, as on iOS, instead of lifting it.
       resizeToAvoidBottomInset: false,

@@ -124,6 +124,14 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
     final bool checking = ref.watch(locationCheckingProvider);
     // A real move changes the places; say why the wheel looks different.
     // Readings within GPS wander never reach here.
+    // Spin again on a card the wheel sent to the map: spin once the Spin
+    // tab is showing, so the wheel's ticker runs.
+    ref.listen<BackToWheel?>(backToWheelProvider, (_, BackToWheel? now) {
+      if (now?.spin != true) return;
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _wheel.currentState?.spin(),
+      );
+    });
     ref.listen(locationProvider, (
       AsyncValue<LocationState>? was,
       AsyncValue<LocationState> now,

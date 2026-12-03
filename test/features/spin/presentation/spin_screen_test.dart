@@ -560,6 +560,28 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('a card sent back from the map spins the wheel again, or '
+      'leaves it as it landed', (WidgetTester tester) async {
+    await show(tester);
+    await loaded(tester);
+    final ProviderContainer c = ProviderScope.containerOf(
+      tester.element(find.byType(SpinScreen)),
+    );
+    c.read(backToWheelProvider.notifier).send(spin: false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.widget<FilledButton>(spinButton()).onPressed, isNotNull);
+
+    c.read(backToWheelProvider.notifier).send(spin: true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.widget<FilledButton>(spinButton()).onPressed, isNull);
+    for (int i = 0; i < 12 * 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pumpAndSettle();
+  });
+
   group('on its side', () {
     const Size wide = Size(915, 412);
     // Landscape with three-button navigation: the buttons move to the side.
