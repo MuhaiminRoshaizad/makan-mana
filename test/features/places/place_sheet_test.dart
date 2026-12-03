@@ -457,6 +457,30 @@ void main() {
     expect(map.left, greaterThan(maps.right));
   });
 
+  testWidgets('without See on map, Spin again sits beside Open Google Maps, '
+      'the same pair as on the wheel', (WidgetTester tester) async {
+    await show(tester, place: kafe, full: false);
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    final Rect maps = tester.getRect(
+      find.ancestor(
+        of: find.text('Open Google Maps'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    final Rect again = tester.getRect(
+      find.ancestor(
+        of: find.text('Spin again'),
+        matching: find.byType(OutlinedButton),
+      ),
+    );
+    expect(again.top, maps.top);
+    expect(again.height, maps.height);
+    expect(again.left, greaterThan(maps.right));
+    await tester.tap(find.text('Spin again'));
+    expect(spunAgain, 1);
+  });
+
   double creditShown(WidgetTester tester) => tester
       .widget<Opacity>(
         find

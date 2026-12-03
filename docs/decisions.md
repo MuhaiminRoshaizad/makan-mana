@@ -568,8 +568,9 @@ far away it was.
 
 The card opens small, with who won, the name and three figures (rating,
 reviews, distance). A tap or pull up takes it to medium, adding the hours,
-Open Google Maps and See on map side by side, and Spin again beneath. Another
-takes it to the full sheet with the reviews. A pull down or Back steps down a
+Open Google Maps and See on map side by side, and Spin again beneath. A map
+card has no See on map, so its Spin again sits beside Open Google Maps. Another
+tap takes it to the full sheet with the reviews. A pull down or Back steps down a
 height, and below small the card closes. A place with no reviews stops at
 medium. The reviews and the Google Maps credit fade in only at full height.
 

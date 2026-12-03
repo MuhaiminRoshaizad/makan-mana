@@ -12,8 +12,9 @@ import 'hours_text.dart';
 import 'maps_link.dart';
 import 'places_providers.dart';
 
-/// The ways onward from a place: Google Maps first and, where given,
-/// seeing it alone on the map beside it, then spinning again.
+/// The ways onward from a place: Google Maps first, with the way to stay
+/// in the app beside it. That is See on map where given, with Spin again
+/// as a link under the pair; otherwise Spin again itself.
 class PlaceActions extends ConsumerWidget {
   const PlaceActions({
     super.key,
@@ -34,18 +35,21 @@ class PlaceActions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final VoidCallback? seeOnMap = onSeeOnMap;
     final VoidCallback? spinAgain = onSpinAgain;
+    final (String, VoidCallback)? beside = seeOnMap != null
+        ? ('See on map', seeOnMap)
+        : spinAgain != null
+        ? ('Spin again', spinAgain)
+        : null;
     final Widget maps = FilledButton(
       onPressed: () => openInMaps(context, ref, place),
-      style: seeOnMap == null ? null : _halfWidth,
+      style: beside == null ? null : _halfWidth,
       child: const Text('Open Google Maps', textAlign: TextAlign.center),
     );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        if (seeOnMap == null)
-          maps
-        else
+        if (beside case (final String label, final VoidCallback onPressed))
           // Side by side to keep the card short. With large text a label
           // wraps onto a second line, and both buttons grow with it.
           IntrinsicHeight(
@@ -56,37 +60,30 @@ class PlaceActions extends ConsumerWidget {
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: seeOnMap,
+                    onPressed: onPressed,
                     style: _halfWidth,
-                    child: const Text(
-                      'See on map',
-                      textAlign: TextAlign.center,
-                    ),
+                    child: Text(label, textAlign: TextAlign.center),
                   ),
                 ),
               ],
             ),
-          ),
-        if (spinAgain != null) ...<Widget>[
+          )
+        else
+          maps,
+        if (seeOnMap != null && spinAgain != null) ...<Widget>[
           const SizedBox(height: AppSpacing.sm),
-          if (seeOnMap != null)
-            TextButton(
-              onPressed: spinAgain,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(48, 48),
-                textStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  decoration: TextDecoration.underline,
-                ),
+          TextButton(
+            onPressed: spinAgain,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              textStyle: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                decoration: TextDecoration.underline,
               ),
-              child: const Text('Spin again'),
-            )
-          else
-            OutlinedButton(
-              onPressed: spinAgain,
-              child: const Text('Spin again'),
             ),
+            child: const Text('Spin again'),
+          ),
         ],
       ],
     );
