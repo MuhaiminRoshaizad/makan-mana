@@ -87,7 +87,8 @@ ignored as GPS wander, and no reading older than 10 minutes is used. While
 it checks, the Spin tab says so on the count line; after a real move, a
 toast says the places were updated. On the map, You has the crosshair icon
 and doubles as the locate button: it brings the map back to you as well as
-searching round you.
+searching round you. You and Pin are 48 dp circles under the 3D circle, the
+one in use dark.
 
 The pin stays at the centre of the map and the map moves under it. It lifts
 while a finger is on the map, and the spot under its tip once the map stops

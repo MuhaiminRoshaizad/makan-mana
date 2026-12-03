@@ -589,6 +589,17 @@ void main() {
     });
   });
 
+  testWidgets('You and Pin are round buttons the size of 3D, in one column '
+      'with it', (WidgetTester tester) async {
+    await show(tester);
+    final Rect threeD = tester.getRect(find.bySemanticsLabel('3D view'));
+    for (final String label in <String>['You', 'Pin']) {
+      final Rect r = tester.getRect(find.bySemanticsLabel(label));
+      expect(r.size, threeD.size, reason: label);
+      expect(r.center.dx, closeTo(threeD.center.dx, 0.5), reason: label);
+    }
+  });
+
   testWidgets('the map buttons keep to the right edge', (
     WidgetTester tester,
   ) async {

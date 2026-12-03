@@ -395,15 +395,39 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                                 ),
                               ),
                               const SizedBox(height: AppSpacing.md),
-                              _ModePill(
-                                pin: pinMode,
-                                onYou: _useYou,
-                                onPin: () => _dropPin(
-                                  pin ??
-                                      (
-                                        latitude: here?.latitude ?? 0,
-                                        longitude: here?.longitude ?? 0,
+                              // Search round you or round a pin: exactly
+                              // one is on, shown dark.
+                              Semantics(
+                                container: true,
+                                label: 'Search round',
+                                child: Column(
+                                  children: <Widget>[
+                                    _RoundButton(
+                                      label: 'You',
+                                      chosen: !pinMode,
+                                      onTap: _useYou,
+                                      child: const Icon(
+                                        CupertinoIcons.scope,
+                                        size: 20,
                                       ),
+                                    ),
+                                    const SizedBox(height: AppSpacing.md),
+                                    _RoundButton(
+                                      label: 'Pin',
+                                      chosen: pinMode,
+                                      onTap: () => _dropPin(
+                                        pin ??
+                                            (
+                                              latitude: here?.latitude ?? 0,
+                                              longitude: here?.longitude ?? 0,
+                                            ),
+                                      ),
+                                      child: const Icon(
+                                        CupertinoIcons.map_pin,
+                                        size: 20,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
@@ -502,129 +526,6 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 }
 
-/// You or Pin: search round the phone, or round a pin you drag. One pill
-/// with a word under each icon, so it reads as either-or.
-class _ModePill extends StatelessWidget {
-  const _ModePill({
-    required this.pin,
-    required this.onYou,
-    required this.onPin,
-  });
-
-  final bool pin;
-  final VoidCallback onYou;
-  final VoidCallback onPin;
-
-  @override
-  Widget build(BuildContext context) {
-    final Duration d = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 280);
-    return Semantics(
-      container: true,
-      label: 'Search round',
-      child: Container(
-        width: 56,
-        padding: const EdgeInsets.all(4),
-        decoration: const ShapeDecoration(
-          color: AppColors.surface,
-          shape: StadiumBorder(),
-          shadows: AppShadows.float,
-        ),
-        child: Stack(
-          children: <Widget>[
-            AnimatedPositioned(
-              duration: d,
-              curve: const Cubic(0.3, 1.3, 0.5, 1),
-              left: 0,
-              right: 0,
-              top: pin ? 62 : 0,
-              height: 62,
-              child: const DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: AppColors.ink,
-                  shape: StadiumBorder(),
-                ),
-              ),
-            ),
-            Column(
-              children: <Widget>[
-                _ModeButton(
-                  label: 'You',
-                  on: !pin,
-                  onTap: onYou,
-                  icon: CupertinoIcons.scope,
-                ),
-                _ModeButton(
-                  label: 'Pin',
-                  on: pin,
-                  onTap: onPin,
-                  icon: CupertinoIcons.map_pin,
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ModeButton extends StatelessWidget {
-  const _ModeButton({
-    required this.label,
-    required this.on,
-    required this.onTap,
-    required this.icon,
-  });
-
-  final String label;
-  final bool on;
-  final VoidCallback onTap;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color c = on ? AppColors.surface : AppColors.muted;
-    return Semantics(
-      button: true,
-      inMutuallyExclusiveGroup: true,
-      checked: on,
-      label: label,
-      excludeSemantics: true,
-      child: Material(
-        type: MaterialType.transparency,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: SizedBox(
-            width: 48,
-            height: 62,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: <Widget>[
-                Icon(icon, size: 20, color: c),
-                const SizedBox(height: 3),
-                AnimatedDefaultTextStyle(
-                  duration: AppMotion.short,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: c,
-                  ),
-                  child: Text(label, textScaler: TextScaler.noScaling),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A one-line hint that drops in, then leaves by itself.
 /// The pin that marks where to search in Pin mode, its tip at the centre of
 /// the map. It lifts while the map is being moved under it and drops back
 /// with a small bounce when the finger lets go.
@@ -865,28 +766,36 @@ class _HandOverState extends State<_HandOver>
   }
 }
 
-/// A round button floating on the map. A toggle keeps its glyph and shows
-/// that it is on by turning ink.
+/// A round button floating on the map. One that is on keeps its glyph and
+/// shows it by turning ink.
 class _RoundButton extends StatelessWidget {
   const _RoundButton({
     required this.label,
     required this.onTap,
     required this.child,
     this.toggled,
+    this.chosen,
   });
 
   final String label;
   final VoidCallback onTap;
   final Widget child;
+
+  /// On or off by itself, as 3D.
   final bool? toggled;
+
+  /// One of a set where exactly one is on, as You and Pin.
+  final bool? chosen;
 
   @override
   Widget build(BuildContext context) {
-    final bool on = toggled ?? false;
+    final bool on = toggled ?? chosen ?? false;
     return Semantics(
       button: true,
       label: label,
       toggled: toggled,
+      checked: chosen,
+      inMutuallyExclusiveGroup: chosen == null ? null : true,
       excludeSemantics: true,
       child: AnimatedContainer(
         duration: AppMotion.short,
