@@ -206,16 +206,18 @@ class _ToastState extends State<_Toast> with TickerProviderStateMixin {
                 shape: const StadiumBorder(),
                 minimumSize: const Size(48, 40),
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                textStyle: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
               ),
               onPressed: () {
                 widget.onAction?.call();
                 _go();
               },
-              child: Text(widget.actionLabel!),
+              child: Text(
+                widget.actionLabel!,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ],
         ],

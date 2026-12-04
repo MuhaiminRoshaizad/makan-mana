@@ -36,6 +36,19 @@ void main() {
     expect(_offenders(RegExp(r'(?<!Cupertino)\bIcons\.')), isEmpty);
   });
 
+  test('only the theme gives buttons a text style', () {
+    // A button's own textStyle replaces the theme's whole style, font
+    // family included, so its label falls back to the phone's font. Size a
+    // label on its Text instead, which merges with the theme.
+    expect(
+      _offenders(
+        'textStyle:',
+        allowedIn: <String>['core/theme/app_theme.dart'],
+      ),
+      isEmpty,
+    );
+  });
+
   test('messages use the top toast, never a SnackBar', () {
     expect(_offenders('showSnackBar('), isEmpty);
   });

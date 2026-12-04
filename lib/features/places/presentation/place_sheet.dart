@@ -160,6 +160,13 @@ class PlaceActions extends ConsumerWidget {
   }
 }
 
+/// The underlined style of the links to reviews on Google Maps.
+const TextStyle _link = TextStyle(
+  fontSize: 15,
+  fontWeight: FontWeight.w700,
+  decoration: TextDecoration.underline,
+);
+
 /// The top of a place's card and sheet: a spin's winner says so, then the
 /// name and three figures. [compact] is the card over the map.
 class PlaceSummary extends ConsumerWidget {
@@ -344,16 +351,12 @@ class PlaceReviews extends ConsumerWidget {
               style: TextButton.styleFrom(
                 padding: EdgeInsets.zero,
                 minimumSize: const Size(48, 48),
-                textStyle: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  decoration: TextDecoration.underline,
-                ),
               ),
               child: Text(
                 place.reviewCount == 1
                     ? 'Read the review on Google Maps'
                     : 'Read all ${formatCount(place.reviewCount)} reviews on Google Maps',
+                style: _link,
               ),
             ),
           ),
@@ -580,14 +583,10 @@ class _ReviewTile extends StatelessWidget {
                           padding: EdgeInsets.zero,
                           minimumSize: const Size(48, 44),
                           alignment: Alignment.centerLeft,
-                          textStyle: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            decoration: TextDecoration.underline,
-                          ),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Read the full review on Google Maps',
+                          style: _link.copyWith(fontSize: 14),
                         ),
                       ),
                   ],

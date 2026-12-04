@@ -702,12 +702,11 @@ class _AloneBar extends StatelessWidget {
               style: FilledButton.styleFrom(
                 minimumSize: const Size(48, 44),
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                textStyle: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
               ),
-              child: const Text('Show all'),
+              child: const Text(
+                'Show all',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
             ),
           ],
         ),

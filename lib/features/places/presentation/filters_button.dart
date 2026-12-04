@@ -39,14 +39,21 @@ class FiltersButton extends ConsumerWidget {
             AppSpacing.md,
             0,
           ),
-          textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             const Icon(CupertinoIcons.slider_horizontal_3, size: 18),
             const SizedBox(width: AppSpacing.sm),
-            Flexible(child: Text(label)),
+            Flexible(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
             if (active > 0) ...<Widget>[
               const SizedBox(width: AppSpacing.sm),
               Container(
