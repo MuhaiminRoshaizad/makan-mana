@@ -17,8 +17,8 @@ import 'places_providers.dart';
 
 /// The ways onward from a place (docs/decisions.md 029): one main button
 /// across the card that says where lunch is, a winner's We're going or any
-/// other place's We're eating here, and under it the quieter Open Google
-/// Maps, beside Spin again on a winner's card.
+/// other place's We're eating here, and under it the quieter Google Maps,
+/// beside Spin again on a winner's card.
 class PlaceActions extends ConsumerWidget {
   const PlaceActions({
     super.key,
@@ -81,8 +81,12 @@ class PlaceActions extends ConsumerWidget {
               .title;
     final Widget maps = TextButton.icon(
       onPressed: () => openInMaps(context, ref, place),
-      icon: const Icon(CupertinoIcons.map, size: 18),
-      label: const Text('Open Google Maps', textAlign: TextAlign.center),
+      icon: const Icon(CupertinoIcons.map, size: 17),
+      label: const Text(
+        'Google Maps',
+        textAlign: TextAlign.center,
+        style: _quiet,
+      ),
     );
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -141,11 +145,12 @@ class PlaceActions extends ConsumerWidget {
                           onPressed: skip,
                           icon: const Icon(
                             CupertinoIcons.arrow_clockwise,
-                            size: 18,
+                            size: 17,
                           ),
                           label: const Text(
                             'Spin again',
                             textAlign: TextAlign.center,
+                            style: _quiet,
                           ),
                         ),
                       ),
@@ -159,6 +164,10 @@ class PlaceActions extends ConsumerWidget {
     );
   }
 }
+
+/// The two buttons under the main one, at the card's text size so they
+/// read as quieter than it.
+const TextStyle _quiet = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
 
 /// The underlined style of the links to reviews on Google Maps.
 const TextStyle _link = TextStyle(

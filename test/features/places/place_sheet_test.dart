@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +17,7 @@ import 'package:makan_mana/features/places/domain/review.dart';
 import 'package:makan_mana/features/places/presentation/maps_link.dart';
 import 'package:makan_mana/features/places/presentation/place_card.dart';
 import 'package:makan_mana/features/places/presentation/places_providers.dart';
+import 'package:makan_mana/features/places/presentation/place_sheet.dart';
 
 const Place mamak = Place(
   id: 'ChIJ-mamak',
@@ -184,11 +186,11 @@ void main() {
     expect(find.byIcon(CupertinoIcons.star_fill), findsNothing);
   });
 
-  testWidgets('Open Google Maps hands the phone a Maps link to the place', (
+  testWidgets('Google Maps hands the phone a Maps link to the place', (
     WidgetTester tester,
   ) async {
     await show(tester);
-    await tester.tap(find.text('Open Google Maps'));
+    await tester.tap(find.widgetWithText(TextButton, 'Google Maps'));
     await tester.pump();
     expect(opened.single.host, 'www.google.com');
     expect(opened.single.path, '/maps/search/');
@@ -221,7 +223,7 @@ void main() {
   ) async {
     await show(tester);
     canOpen = false;
-    await tester.tap(find.text('Open Google Maps'));
+    await tester.tap(find.widgetWithText(TextButton, 'Google Maps'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text("Couldn't open Google Maps"), findsOneWidget);
@@ -413,6 +415,48 @@ void main() {
     expect(find.text('1 in 3 each'), findsOneWidget);
   });
 
+  testWidgets('the chance reads like the hours beside it, as plain text '
+      'with no fill', (WidgetTester tester) async {
+    await show(
+      tester,
+      place: kafe,
+      won: false,
+      full: false,
+      wheel: <Place>[mamak, kafe, other],
+    );
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    TextStyle? styleOf(String t) =>
+        tester.renderObject<RenderParagraph>(find.text(t)).text.style;
+    final TextStyle? hours = styleOf('Open until 21:30');
+    final TextStyle? chance = styleOf('1 in 3 today');
+    expect(chance?.fontSize, hours?.fontSize);
+    expect(chance?.fontWeight, hours?.fontWeight);
+    final TextButton tap = tester.widget<TextButton>(
+      find.ancestor(
+        of: find.text('1 in 3 today'),
+        matching: find.byType(TextButton),
+      ),
+    );
+    expect(tap.style?.backgroundColor?.resolve(<WidgetState>{}), isNull);
+  });
+
+  testWidgets("a winner's quiet buttons sit at the card's text size, one "
+      'line each beside their icons', (WidgetTester tester) async {
+    await show(tester, full: false);
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    for (final String t in <String>['Google Maps', 'Spin again']) {
+      final Finder label = find.descendant(
+        of: find.byType(PlaceActions),
+        matching: find.text(t),
+      );
+      final RenderParagraph p = tester.renderObject(label);
+      expect(p.text.style?.fontSize, 15, reason: t);
+      expect(tester.getSize(label).height, lessThan(15 * 2), reason: t);
+    }
+  });
+
   testWidgets('on its day off it says when it opens next', (
     WidgetTester tester,
   ) async {
@@ -430,7 +474,7 @@ void main() {
     expect(find.text('A year ago'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('5 out of 5 stars')), findsOneWidget);
     expect(
-      tester.getTopLeft(find.text('Open Google Maps')).dy,
+      tester.getTopLeft(find.widgetWithText(TextButton, 'Google Maps')).dy,
       // The figures card has a Reviews label too; the heading is the last.
       lessThan(tester.getTopLeft(find.text('Reviews').last).dy),
     );
@@ -606,7 +650,7 @@ void main() {
     const List<String> buttons = <String>[
       'Open until 21:30',
       "We're going",
-      'Open Google Maps',
+      'Google Maps',
       'Spin again',
     ];
     for (final String t in buttons) {
@@ -621,7 +665,7 @@ void main() {
     // One main button across the card, then the quieter two side by side
     // under it.
     final Rect going = button(tester, "We're going");
-    final Rect maps = button(tester, 'Open Google Maps');
+    final Rect maps = button(tester, 'Google Maps');
     final Rect again = button(tester, 'Spin again');
     final Rect figures = tester.getRect(
       find.ancestor(of: find.text('Rating'), matching: find.byType(Row)).last,
@@ -647,13 +691,13 @@ void main() {
     );
   });
 
-  testWidgets("a place that did not win has no Spin again, and Open Google "
+  testWidgets("a place that did not win has no Spin again, and Google "
       'Maps sits alone under the main button', (WidgetTester tester) async {
     await show(tester, place: kafe, full: false, won: false);
     await tester.tap(find.text('Rating'));
     await tester.pumpAndSettle();
     expect(find.text('Spin again'), findsNothing);
-    final Rect maps = button(tester, 'Open Google Maps');
+    final Rect maps = button(tester, 'Google Maps');
     final Rect eat = button(tester, "We're eating here");
     expect(maps.center.dx, moreOrLessEquals(eat.center.dx, epsilon: 0.5));
   });
@@ -678,7 +722,7 @@ void main() {
     expect(button(tester, 'Going').right, figures.right);
     // Nothing to spin again for once you are going; it fades where it
     // stood, so nothing else moves.
-    final Rect maps = button(tester, 'Open Google Maps');
+    final Rect maps = button(tester, 'Google Maps');
     expect(find.text('Spin again').hitTestable(), findsNothing);
     expect(find.semantics.byLabel('Spin again'), findsNothing);
     expect(
@@ -690,9 +734,9 @@ void main() {
     expect(c.read(oddsProvider.notifier).lunchToday, isNull);
     expect(find.text("We're going"), findsOneWidget);
     expect(find.text('Spin again').hitTestable(), findsOneWidget);
-    // Open Google Maps kept its place in the row throughout.
-    expect(button(tester, 'Open Google Maps').left, maps.left);
-    expect(button(tester, 'Open Google Maps').width, maps.width);
+    // Google Maps kept its place in the row throughout.
+    expect(button(tester, 'Google Maps').left, maps.left);
+    expect(button(tester, 'Google Maps').width, maps.width);
   });
 
   testWidgets("the first We're going offers a reminder, with the reason, "
@@ -818,7 +862,8 @@ void main() {
       .widget<Opacity>(
         find
             .ancestor(
-              of: find.text('Google Maps'),
+              // The credit, after the button of the same name.
+              of: find.text('Google Maps').last,
               matching: find.byType(Opacity),
             )
             .first,

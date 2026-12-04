@@ -167,7 +167,7 @@ void main() {
     );
   });
 
-  testWidgets('tapping a pin shows its card; Open Google Maps opens it, '
+  testWidgets('tapping a pin shows its card; Google Maps opens it, '
       'and Close or a tap on the map puts the card away', (
     WidgetTester tester,
   ) async {
@@ -179,7 +179,7 @@ void main() {
     expect(shown!.selectedId, first.id);
     await tester.tap(find.text('Rating'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Open Google Maps'));
+    await tester.tap(find.widgetWithText(TextButton, 'Google Maps'));
     await tester.pump();
     expect(opened.single.queryParameters['query'], first.name);
     await tester.tap(find.byTooltip('Close'));
@@ -218,7 +218,10 @@ void main() {
       latitude: first.latitude,
       longitude: first.longitude,
     ));
-    expect(find.text('Open Google Maps').hitTestable(), findsNothing);
+    expect(
+      find.widgetWithText(TextButton, 'Google Maps').hitTestable(),
+      findsNothing,
+    );
     expect(find.text(first.name), findsOneWidget);
   });
 
@@ -319,7 +322,7 @@ void main() {
         .read(filtersProvider.notifier)
         .set(const PlaceFilters(minRating: 4.9));
     await tester.pumpAndSettle();
-    expect(find.text('Open Google Maps'), findsNothing);
+    expect(find.widgetWithText(TextButton, 'Google Maps'), findsNothing);
     expect(find.text('No places within 2 km'), findsOneWidget);
   });
 
@@ -530,10 +533,10 @@ void main() {
       await tester.tap(find.byTooltip('Close'));
       await tester.pump(const Duration(milliseconds: 100));
       // Halfway out: the card is still there and Spin is not.
-      expect(find.text('Open Google Maps'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, 'Google Maps'), findsOneWidget);
       expect(find.text('Spin'), findsNothing);
       await tester.pumpAndSettle();
-      expect(find.text('Open Google Maps'), findsNothing);
+      expect(find.widgetWithText(TextButton, 'Google Maps'), findsNothing);
       expect(find.text('Spin'), findsOneWidget);
     });
 
@@ -662,7 +665,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(
-      tester.getRect(find.text('Open Google Maps')).bottom,
+      tester.getRect(find.widgetWithText(TextButton, 'Google Maps')).bottom,
       lessThanOrEqualTo(915 - AppNavMetrics.clearance(48)),
     );
   });

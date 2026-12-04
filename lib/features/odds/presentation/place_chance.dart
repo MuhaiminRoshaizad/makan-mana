@@ -52,26 +52,24 @@ class PlaceChance extends ConsumerWidget {
       excludeSemantics: true,
       child: TextButton(
         onPressed: () => showOddsSheet(context, focus: place.id),
+        // Plain text like the hours beside it, with room to tap.
         style: TextButton.styleFrom(
           minimumSize: const Size(48, 48),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          backgroundColor: AppColors.background,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
           foregroundColor: AppColors.ink,
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadii.sm),
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const Icon(CupertinoIcons.chart_bar, size: 17),
-            const SizedBox(width: AppSpacing.sm),
-            // The size goes on the text: a text style on the button
-            // would replace the theme's, font family and all.
             Flexible(
               child: Text(
                 text,
                 style: const TextStyle(
                   fontSize: 15,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
