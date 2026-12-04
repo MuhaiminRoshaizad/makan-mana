@@ -50,9 +50,3 @@ List<OddsReason> reasonsFor(PlaceRecord? record, DateTime now) {
 /// A chance of [weight] out of [total], as "1 in 12".
 String oneIn(double weight, double total) =>
     '1 in ${math.max(1, (total / weight).round())}';
-
-/// A chance of [weight] out of [total], as a whole percentage.
-String percentOf(double weight, double total) {
-  final double p = weight / total * 100;
-  return p < 1 ? 'Under 1%' : '${p.round()}%';
-}

@@ -410,7 +410,7 @@ void main() {
     await tester.tap(find.text('1 in 3 today'));
     await tester.pumpAndSettle();
     expect(find.text("Today's odds"), findsOneWidget);
-    expect(find.text('33%'), findsNWidgets(3));
+    expect(find.text('1 in 3 each'), findsOneWidget);
   });
 
   testWidgets('on its day off it says when it opens next', (

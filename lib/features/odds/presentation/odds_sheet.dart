@@ -23,8 +23,9 @@ Future<void> showOddsSheet(BuildContext context, {String? focus}) =>
       builder: (_) => OddsSheet(focus: focus),
     );
 
-/// The places on the wheel, most likely first: each with its chance, a
-/// bar against the likeliest, and what raised or lowered it.
+/// The places on the wheel in three groups: better odds, even odds and
+/// lower odds. A place that differs shows its chance and what moved it; the
+/// even ones share one chance and fold away after a few.
 class OddsSheet extends ConsumerStatefulWidget {
   const OddsSheet({super.key, this.focus});
 
@@ -38,6 +39,9 @@ class OddsSheet extends ConsumerStatefulWidget {
 class _OddsSheetState extends ConsumerState<OddsSheet> {
   final ScrollController _scroll = ScrollController();
   final GlobalKey _focusRow = GlobalKey();
+
+  /// Whether every even place shows, past the first few.
+  bool _allEven = false;
 
   @override
   void initState() {
@@ -89,7 +93,36 @@ class _OddsSheetState extends ConsumerState<OddsSheet> {
     final List<_Row> ranked = <_Row>[...rows]
       ..sort((_Row a, _Row b) => b.weight.compareTo(a.weight));
     final double total = rows.fold(0, (double t, _Row r) => t + r.weight);
-    final double most = ranked.isEmpty ? 1 : ranked.first.weight;
+    final List<_Row> better = ranked
+        .where((_Row r) => r.weight > 1 && !_isEven(r.weight))
+        .toList();
+    final List<_Row> even = ranked
+        .where((_Row r) => _isEven(r.weight))
+        .toList();
+    final List<_Row> lower = ranked
+        .where((_Row r) => r.weight < 1 && !_isEven(r.weight))
+        .toList();
+    // A fold that would hide a single place, or the marked one, stays open.
+    final bool fold =
+        !_allEven &&
+        even.length > _evenShown + 1 &&
+        !even.skip(_evenShown).any((_Row r) => r.place.id == widget.focus);
+    final List<_Item> items = <_Item>[
+      if (better.isNotEmpty) ...<_Item>[
+        const _Header('Better odds'),
+        for (final _Row r in better) _PlaceItem(r, oneIn(r.weight, total)),
+      ],
+      if (even.isNotEmpty) ...<_Item>[
+        _Header('Even odds', '${oneIn(1, total)} each'),
+        for (final _Row r in fold ? even.take(_evenShown) : even)
+          _PlaceItem(r, null),
+        if (fold) _More(even.length - _evenShown),
+      ],
+      if (lower.isNotEmpty) ...<_Item>[
+        const _Header('Lower odds'),
+        for (final _Row r in lower) _PlaceItem(r, oneIn(r.weight, total)),
+      ],
+    ];
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -100,7 +133,7 @@ class _OddsSheetState extends ConsumerState<OddsSheet> {
             AppSpacing.xxl,
             0,
             AppSpacing.xxl,
-            AppSpacing.md,
+            AppSpacing.xs,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -119,14 +152,10 @@ class _OddsSheetState extends ConsumerState<OddsSheet> {
               ),
               const SizedBox(height: AppSpacing.xs),
               const Text(
-                'A heart or a Good raises a place\'s chance. A lunch there '
-                'this week, a skip, a win today or Not great lowers it for '
-                'a while. Reset odds is in Filters.',
-                style: TextStyle(
-                  fontSize: 14,
-                  height: 1.45,
-                  color: AppColors.muted,
-                ),
+                "Hearts and good meals raise a place's chance. A recent "
+                'lunch, a skip, a win today or a meal that was not great '
+                'lowers it for a while.',
+                style: TextStyle(fontSize: 15, color: AppColors.muted),
               ),
             ],
           ),
@@ -150,23 +179,60 @@ class _OddsSheetState extends ConsumerState<OddsSheet> {
                     AppSpacing.lg,
                     AppSpacing.lg,
                   ),
-                  itemCount: ranked.length,
-                  itemBuilder: (BuildContext context, int i) {
-                    final _Row r = ranked[i];
-                    final bool marked = r.place.id == widget.focus;
-                    return _OddsRow(
-                      key: marked ? _focusRow : null,
-                      row: r,
-                      total: total,
-                      most: most,
-                      marked: marked,
-                    );
-                  },
+                  itemCount: items.length,
+                  itemBuilder: (BuildContext context, int i) =>
+                      switch (items[i]) {
+                        _Header(:final String label, :final String? trailing) =>
+                          _GroupHeader(label: label, trailing: trailing),
+                        _PlaceItem(:final _Row row, :final String? chance) =>
+                          _OddsRow(
+                            key: row.place.id == widget.focus
+                                ? _focusRow
+                                : null,
+                            row: row,
+                            chance: chance,
+                            marked: row.place.id == widget.focus,
+                          ),
+                        _More(:final int count) => _MoreButton(
+                          count: count,
+                          onTap: () => setState(() => _allEven = true),
+                        ),
+                      },
                 ),
         ),
       ],
     );
   }
+}
+
+/// Whether a weight counts as even: a skip two weeks old has all but worn
+/// off, and should not set its place apart.
+bool _isEven(double w) => (w - 1).abs() < 0.005;
+
+/// How many even places show before the rest fold away.
+const int _evenShown = 4;
+
+sealed class _Item {
+  const _Item();
+}
+
+class _Header extends _Item {
+  const _Header(this.label, [this.trailing]);
+  final String label;
+  final String? trailing;
+}
+
+class _PlaceItem extends _Item {
+  const _PlaceItem(this.row, this.chance);
+  final _Row row;
+
+  /// "1 in N", or null where the group's header already says it.
+  final String? chance;
+}
+
+class _More extends _Item {
+  const _More(this.count);
+  final int count;
 }
 
 class _Row {
@@ -185,123 +251,120 @@ class _Row {
   final List<OddsReason> reasons;
 }
 
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({required this.label, this.trailing});
+
+  final String label;
+  final String? trailing;
+
+  static const TextStyle _style = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w700,
+    color: AppColors.muted,
+  );
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.sm,
+      AppSpacing.lg,
+      AppSpacing.sm,
+      AppSpacing.xs,
+    ),
+    child: MergeSemantics(
+      child: Semantics(
+        header: true,
+        child: Row(
+          children: <Widget>[
+            Expanded(child: Text(label, style: _style)),
+            if (trailing != null)
+              Text(
+                trailing!,
+                style: _style.copyWith(
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class _OddsRow extends StatelessWidget {
   const _OddsRow({
     super.key,
     required this.row,
-    required this.total,
-    required this.most,
+    required this.chance,
     required this.marked,
   });
 
   final _Row row;
-  final double total;
-  final double most;
+  final String? chance;
   final bool marked;
 
   /// Up in the wheel's green, down in its tomato, both 4.5:1 or better on
-  /// the chip.
+  /// the sheet.
   static final Color _up = wedgeColors[3].fill;
   static final Color _down = wedgeColors[0].fill;
 
   @override
   Widget build(BuildContext context) {
-    final String percent = percentOf(row.weight, total);
-    final String chance = oneIn(row.weight, total);
+    final bool moved = chance != null;
     return MergeSemantics(
       child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.sm,
-          vertical: AppSpacing.md,
+          vertical: 6,
         ),
         decoration: BoxDecoration(
           color: marked ? AppColors.fill : null,
           borderRadius: BorderRadius.circular(AppRadii.sm),
-          border: marked
-              ? null
-              : const Border(bottom: BorderSide(color: AppColors.line)),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Row(
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                ExcludeSemantics(
-                  child: Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: row.colour,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    row.place.shownName.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Text(
-                  percent,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
-                    color: AppColors.ink,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Text(
-                  chance,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
-                    color: AppColors.muted,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Padding(
-              padding: const EdgeInsets.only(left: 18),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(3),
-                child: SizedBox(
-                  height: 6,
-                  child: Stack(
-                    children: <Widget>[
-                      const Positioned.fill(
-                        child: ColoredBox(color: AppColors.line),
-                      ),
-                      FractionallySizedBox(
-                        widthFactor: (row.weight / most).clamp(0.0, 1.0),
-                        heightFactor: 1,
-                        child: const ColoredBox(color: AppColors.ink),
-                      ),
-                    ],
-                  ),
+            ExcludeSemantics(
+              child: Container(
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: row.colour,
+                  borderRadius: BorderRadius.circular(3),
                 ),
               ),
             ),
-            if (row.reasons.isNotEmpty) ...<Widget>[
-              const SizedBox(height: AppSpacing.sm),
-              Padding(
-                padding: const EdgeInsets.only(left: 18),
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: <Widget>[
-                    for (final OddsReason r in row.reasons) _chip(r),
-                  ],
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    row.place.shownName.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.3,
+                      fontWeight: moved ? FontWeight.w600 : FontWeight.w500,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  if (row.reasons.isNotEmpty) _reasons(),
+                ],
+              ),
+            ),
+            if (chance != null) ...<Widget>[
+              const SizedBox(width: AppSpacing.md),
+              Text(
+                chance!,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+                  color: AppColors.ink,
                 ),
               ),
             ],
@@ -311,35 +374,67 @@ class _OddsRow extends StatelessWidget {
     );
   }
 
-  Widget _chip(OddsReason r) => Semantics(
-    label: '${r.label}, ${r.raises ? 'raises' : 'lowers'} the odds',
+  /// "Favourite, Good" with an arrow before each saying which way it moved
+  /// the odds; a screen reader hears the direction in words.
+  Widget _reasons() => Semantics(
+    label: <String>[
+      for (final OddsReason r in row.reasons)
+        '${r.label}, ${r.raises ? 'raises' : 'lowers'} the odds',
+    ].join('; '),
     excludeSemantics: true,
-    child: Container(
-      padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
-      decoration: ShapeDecoration(
-        color: AppColors.background,
-        shape: StadiumBorder(side: const BorderSide(color: AppColors.line)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(
-            r.raises ? CupertinoIcons.arrow_up : CupertinoIcons.arrow_down,
-            size: 13,
-            color: r.raises ? _up : _down,
-          ),
-          const SizedBox(width: AppSpacing.xs),
-          Flexible(
-            child: Text(
-              r.label,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: AppColors.ink,
+    child: Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Text.rich(
+        TextSpan(
+          children: <InlineSpan>[
+            for (int i = 0; i < row.reasons.length; i++) ...<InlineSpan>[
+              if (i > 0) const TextSpan(text: ' · '),
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Icon(
+                  row.reasons[i].raises
+                      ? CupertinoIcons.arrow_up
+                      : CupertinoIcons.arrow_down,
+                  size: 12,
+                  color: row.reasons[i].raises ? _up : _down,
+                ),
               ),
-            ),
-          ),
-        ],
+              TextSpan(text: ' ${row.reasons[i].label}'),
+            ],
+          ],
+        ),
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: AppColors.muted,
+        ),
+      ),
+    ),
+  );
+}
+
+/// Shows the even places hidden past the first few.
+class _MoreButton extends StatelessWidget {
+  const _MoreButton({required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: TextButton.icon(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.ink,
+        minimumSize: const Size(48, 48),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+      ),
+      iconAlignment: IconAlignment.end,
+      icon: const Icon(CupertinoIcons.chevron_down, size: 14),
+      label: Text(
+        'And $count more',
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
   );

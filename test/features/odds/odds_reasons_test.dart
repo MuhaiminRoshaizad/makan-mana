@@ -92,7 +92,5 @@ void main() {
     expect(oneIn(2, 24), '1 in 12');
     expect(oneIn(1, 31.4), '1 in 31');
     expect(oneIn(5, 5), '1 in 1');
-    expect(percentOf(2, 24), '8%');
-    expect(percentOf(0.1, 31), 'Under 1%');
   });
 }

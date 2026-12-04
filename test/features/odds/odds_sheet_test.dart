@@ -79,8 +79,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('every place on the wheel, most likely first, with its chance '
-      'and what moved it', (WidgetTester tester) async {
+  testWidgets('places grouped by better, even and lower odds, each that '
+      'differs with its chance and what moved it', (WidgetTester tester) async {
     final List<Place> wheel = <Place>[for (int i = 0; i < 4; i++) place(i)];
     final ProviderContainer c = await open(tester, places: wheel);
     c.read(oddsProvider.notifier)
@@ -99,10 +99,15 @@ void main() {
         tester.getTopLeft(find.text(n)).dy,
     ];
     expect(tops, orderedEquals(<double>[...tops]..sort()));
-    expect(find.text('43%'), findsOneWidget);
+    expect(find.text('Better odds'), findsOneWidget);
+    expect(find.text('Even odds'), findsOneWidget);
+    expect(find.text('Lower odds'), findsOneWidget);
     expect(find.text('1 in 2'), findsOneWidget);
-    expect(find.text('15%'), findsOneWidget);
+    // The even places share one chance, said once in their header.
+    expect(find.text('1 in 5 each'), findsOneWidget);
+    expect(find.text('1 in 5'), findsNothing);
     expect(find.text('1 in 7'), findsOneWidget);
+    expect(find.textContaining('%'), findsNothing);
     // A screen reader hears each row whole, its reasons included.
     expect(
       tester.getSemantics(find.text('Kedai 2')).label,
@@ -124,9 +129,9 @@ void main() {
     c.read(oddsProvider.notifier).won('p0');
     expect(c.read(oddsProvider)['p0']!.wins, <DateTime>[today]);
     await tapOpen(tester);
-    expect(find.text('Won today'), findsOneWidget);
-    expect(find.text('33%'), findsOneWidget);
-    expect(find.text('67%'), findsOneWidget);
+    expect(find.textContaining('Won today'), findsOneWidget);
+    expect(find.text('1 in 3'), findsOneWidget);
+    expect(find.text('1 in 2 each'), findsOneWidget);
   });
 
   testWidgets('opened on a place far down the list, it scrolls to that '
@@ -142,6 +147,51 @@ void main() {
       find.ancestor(of: row, matching: find.byType(Container)).first,
     );
     expect((marked.decoration! as BoxDecoration).color, isNotNull);
+  });
+
+  testWidgets('past a few, the even places fold away until asked for', (
+    WidgetTester tester,
+  ) async {
+    final List<Place> wheel = <Place>[for (int i = 0; i < 10; i++) place(i)];
+    await open(tester, places: wheel);
+    await tapOpen(tester);
+    expect(find.text('Kedai 3'), findsOneWidget);
+    expect(find.text('Kedai 4'), findsNothing);
+    await tester.tap(find.text('And 6 more'));
+    await tester.pumpAndSettle();
+    expect(find.text('And 6 more'), findsNothing);
+    expect(find.text('Kedai 9'), findsOneWidget);
+  });
+
+  testWidgets('opened on an even place past the fold, the fold stays open', (
+    WidgetTester tester,
+  ) async {
+    final List<Place> wheel = <Place>[for (int i = 0; i < 10; i++) place(i)];
+    await open(tester, places: wheel, focus: 'p8');
+    await tapOpen(tester);
+    expect(find.text('Kedai 8').hitTestable(), findsOneWidget);
+    expect(find.textContaining('more'), findsNothing);
+  });
+
+  testWidgets('no lines between the rows', (WidgetTester tester) async {
+    final List<Place> wheel = <Place>[for (int i = 0; i < 4; i++) place(i)];
+    final ProviderContainer c = await open(tester, places: wheel);
+    c.read(oddsProvider.notifier).toggleFavourite('p1');
+    await tapOpen(tester);
+    final Iterable<Container> boxes = tester.widgetList<Container>(
+      find.descendant(
+        of: find.byType(OddsSheet),
+        matching: find.byType(Container),
+      ),
+    );
+    expect(
+      boxes.where(
+        (Container b) =>
+            b.decoration is BoxDecoration &&
+            (b.decoration! as BoxDecoration).border != null,
+      ),
+      isEmpty,
+    );
   });
 
   testWidgets('with nothing on the wheel it says how to fill it', (
