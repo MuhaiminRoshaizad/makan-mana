@@ -38,7 +38,7 @@ class _DampedScaler extends TextScaler {
 void main() {
   late List<Uri> opened;
   late bool canOpen;
-  late int spunAgain;
+  late int skipped;
 
   Future<void> show(
     WidgetTester tester, {
@@ -50,7 +50,7 @@ void main() {
   }) async {
     opened = <Uri>[];
     canOpen = true;
-    spunAgain = 0;
+    skipped = 0;
     await tester.binding.setSurfaceSize(const Size(412, 915));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     tester.view.padding = tester.view.viewPadding = FakeViewPadding(
@@ -84,7 +84,7 @@ void main() {
                     won: true,
                     onClose: () {},
                     onSeeOnMap: onSeeOnMap,
-                    onSpinAgain: () => spunAgain++,
+                    onSkip: () => skipped++,
                   ),
                 ),
               ],
@@ -180,20 +180,20 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('Spin again asks for another spin', (WidgetTester tester) async {
+  testWidgets('Skip asks for another spin', (WidgetTester tester) async {
     await show(tester);
-    await tester.tap(find.text('Spin again'));
-    expect(spunAgain, 1);
+    await tester.tap(find.text('Skip'));
+    expect(skipped, 1);
   });
 
   testWidgets('with large system text the sheet still fits, its last button '
       'above the navigation bar', (WidgetTester tester) async {
     await show(tester, scaler: const _DampedScaler());
     expect(tester.takeException(), isNull);
-    await tester.ensureVisible(find.text('Spin again'));
+    await tester.ensureVisible(find.text('Skip'));
     await tester.pumpAndSettle();
     expect(
-      tester.getRect(find.text('Spin again')).bottom,
+      tester.getRect(find.text('Skip')).bottom,
       lessThanOrEqualTo(915 - 48),
     );
   });
@@ -424,18 +424,18 @@ void main() {
       'Open until 21:30',
       'Open Google Maps',
       'See on map',
-      'Spin again',
+      'Skip',
     ]) {
       expect(find.text(t).hitTestable(), findsNothing, reason: t);
     }
-    expect(find.bySemanticsLabel('Spin again'), findsNothing);
+    expect(find.bySemanticsLabel('Skip'), findsNothing);
     await tester.tap(find.text('Rating'));
     await tester.pumpAndSettle();
     for (final String t in <String>[
       'Open until 21:30',
       'Open Google Maps',
       'See on map',
-      'Spin again',
+      'Skip',
     ]) {
       expect(find.text(t).hitTestable(), findsOneWidget, reason: t);
     }
@@ -457,7 +457,7 @@ void main() {
     expect(map.left, greaterThan(maps.right));
   });
 
-  testWidgets('without See on map, Spin again sits beside Open Google Maps, '
+  testWidgets('without See on map, Skip sits beside Open Google Maps, '
       'the same pair as on the wheel', (WidgetTester tester) async {
     await show(tester, place: kafe, full: false);
     await tester.tap(find.text('Rating'));
@@ -470,15 +470,15 @@ void main() {
     );
     final Rect again = tester.getRect(
       find.ancestor(
-        of: find.text('Spin again'),
+        of: find.text('Skip'),
         matching: find.byType(OutlinedButton),
       ),
     );
     expect(again.top, maps.top);
     expect(again.height, maps.height);
     expect(again.left, greaterThan(maps.right));
-    await tester.tap(find.text('Spin again'));
-    expect(spunAgain, 1);
+    await tester.tap(find.text('Skip'));
+    expect(skipped, 1);
   });
 
   double creditShown(WidgetTester tester) => tester
@@ -540,7 +540,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(
-      tester.getRect(find.text('Spin again')).bottom,
+      tester.getRect(find.text('Skip')).bottom,
       lessThanOrEqualTo(915 - 48),
     );
     expect(

@@ -15,6 +15,7 @@ import 'package:makan_mana/features/places/data/demo_places_repository.dart';
 import 'package:makan_mana/features/places/domain/filters_store.dart';
 import 'package:makan_mana/features/places/domain/place.dart';
 import 'package:makan_mana/features/places/domain/place_filters.dart';
+import 'package:makan_mana/features/places/domain/place_name.dart';
 import 'package:makan_mana/features/places/domain/places_repository.dart';
 import 'package:makan_mana/features/places/presentation/place_sheet.dart';
 import 'package:makan_mana/features/places/presentation/places_providers.dart';
@@ -555,7 +556,9 @@ void main() {
   });
 
   testWidgets('when the wheel lands, the result names the same place, and '
-      'Spin again closes it and spins', (WidgetTester tester) async {
+      'Skip lowers its odds, closes it and spins without it', (
+    WidgetTester tester,
+  ) async {
     await show(tester);
     await loaded(tester);
     final SpinWheel wheel = tester.widget<SpinWheel>(find.byType(SpinWheel));
@@ -574,16 +577,38 @@ void main() {
 
     await tester.tap(find.text('Rating'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Spin again'));
+    await tester.tap(find.text('Skip'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Today you are eating at'), findsNothing);
     // Spin rests while the wheel spins.
     expect(tester.widget<FilledButton>(spinButton()).onPressed, isNull);
+    final ProviderContainer c = ProviderScope.containerOf(
+      tester.element(find.byType(SpinScreen)),
+    );
+    final String skipped = c
+        .read(oddsProvider)
+        .entries
+        .singleWhere(
+          (MapEntry<String, PlaceRecord> e) => e.value.skips.isNotEmpty,
+        )
+        .key;
     for (int i = 0; i < 12 * 60; i++) {
       await tester.pump(const Duration(milliseconds: 16));
     }
     await tester.pumpAndSettle();
+    final Place skippedPlace = c
+        .read(wheelPlacesProvider)
+        .value!
+        .firstWhere((Place p) => p.id == skipped);
+    expect(find.text('Today you are eating at'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(PlaceSummary),
+        matching: find.text(skippedPlace.shownName.title),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('a card sent back from the map spins the wheel again, or '

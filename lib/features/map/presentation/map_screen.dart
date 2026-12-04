@@ -85,7 +85,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
   /// Hops across a few pins with the camera still, lands with a ring, flies
   /// in on the winner, and only then shows its card.
-  Future<void> _spin(List<Place> list) async {
+  Future<void> _spin(List<Place> list, {String? except}) async {
     if (_spinning || list.isEmpty) return;
     ref.read(aloneOnMapProvider.notifier).clear();
     final bool still = MediaQuery.disableAnimationsOf(context);
@@ -113,7 +113,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     }
     // The hops are for show; the winner is picked by the odds, as on the
     // wheel (docs/decisions.md 028).
-    final Place winner = ref.read(oddsProvider.notifier).pick(list, _random);
+    final Place winner = ref
+        .read(oddsProvider.notifier)
+        .pick(list, _random, except: except);
     ref.read(oddsProvider.notifier).won(winner.id);
     final LatLon at = (latitude: winner.latitude, longitude: winner.longitude);
     unawaited(HapticFeedback.mediumImpact());
@@ -158,10 +160,23 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 
   /// Closes a card the wheel sent here, with every place back on the map,
-  /// and returns to the Spin tab, where the wheel spins again if [spin].
-  void _backToWheel({required bool spin}) {
+  /// and returns to the Spin tab, where the wheel spins again without
+  /// [skipped] if [spin].
+  void _backToWheel({required bool spin, String? skipped}) {
     _select(null);
-    ref.read(backToWheelProvider.notifier).send(spin: spin);
+    ref.read(backToWheelProvider.notifier).send(spin: spin, skipped: skipped);
+  }
+
+  /// Passes over the winner [id]: its odds drop, and the spin it came from
+  /// runs again without it.
+  void _skip(String id, List<Place> list) {
+    ref.read(oddsProvider.notifier).skip(id);
+    if (_fromWheel) {
+      _backToWheel(spin: true, skipped: id);
+    } else {
+      _select(null);
+      _spin(list, except: id);
+    }
   }
 
   /// Flies in on [place], sent from the wheel, with a ring where it stands
@@ -470,14 +485,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 place: selected,
                 won: _won,
                 onClose: () => _select(null),
-                onSpinAgain: !_won
+                onSkip: !_won || selected == null
                     ? null
-                    : _fromWheel
-                    ? () => _backToWheel(spin: true)
-                    : () {
-                        _select(null);
-                        _spin(list);
-                      },
+                    : () => _skip(selected.id, list),
                 onBack: _fromWheel ? () => _backToWheel(spin: false) : null,
                 onGone: () => setState(() => _cardFor = null),
               ),

@@ -43,19 +43,18 @@ Map<String, Object?> encodeRecords(Map<String, PlaceRecord> records) =>
       for (final MapEntry<String, PlaceRecord> e in records.entries)
         e.key: <String, Object?>{
           'wins': <String>[for (final DateTime d in e.value.wins) _date(d)],
+          'skips': <String>[for (final DateTime d in e.value.skips) _date(d)],
         },
     };
 
-Map<String, PlaceRecord> decodeRecords(
-  Map<String, dynamic> j,
-) => <String, PlaceRecord>{
-  for (final MapEntry<String, dynamic> e in j.entries)
-    e.key: PlaceRecord(
-      wins: <DateTime>[
-        for (final Object? d
-            in (e.value as Map<String, dynamic>)['wins'] as List<dynamic>? ??
-                const <Object?>[])
-          _parse(d),
-      ],
-    ),
-};
+Map<String, PlaceRecord> decodeRecords(Map<String, dynamic> j) {
+  List<DateTime> dates(Map<String, dynamic> r, String key) => <DateTime>[
+    for (final Object? d in r[key] as List<dynamic>? ?? const <Object?>[])
+      _parse(d),
+  ];
+  return <String, PlaceRecord>{
+    for (final MapEntry<String, dynamic> e in j.entries)
+      if (e.value case final Map<String, dynamic> r)
+        e.key: PlaceRecord(wins: dates(r, 'wins'), skips: dates(r, 'skips')),
+  };
+}

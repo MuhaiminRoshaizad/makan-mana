@@ -44,13 +44,28 @@ class OddsNotifier extends Notifier<Map<String, PlaceRecord>> {
     (PlaceRecord r) => r.copyWith(wins: <DateTime>[...r.wins, dayOf(_now)]),
   );
 
+  /// [id] was skipped as a spin's winner: its odds drop a little, and
+  /// recover over the following weeks.
+  void skip(String id) => _update(
+    id,
+    (PlaceRecord r) => r.copyWith(skips: <DateTime>[...r.skips, dayOf(_now)]),
+  );
+
   /// The odds of each of [places], in order.
   List<double> weightsFor(List<Place> places) {
     final DateTime now = _now;
     return <double>[for (final Place p in places) weightOf(state[p.id], now)];
   }
 
-  /// One of [places], picked by their odds.
-  Place pick(List<Place> places, math.Random random) =>
-      places[pickByWeight(weightsFor(places), random)];
+  /// One of [places], picked by their odds, leaving out [except] when
+  /// there is any other.
+  Place pick(List<Place> places, math.Random random, {String? except}) {
+    final List<Place> from = places.length > 1 && except != null
+        ? <Place>[
+            for (final Place p in places)
+              if (p.id != except) p,
+          ]
+        : places;
+    return from[pickByWeight(weightsFor(from), random)];
+  }
 }

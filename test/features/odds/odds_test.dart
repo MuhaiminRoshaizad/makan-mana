@@ -8,6 +8,18 @@ import 'package:makan_mana/features/odds/domain/odds.dart';
 import 'package:makan_mana/features/odds/domain/odds_store.dart';
 import 'package:makan_mana/features/odds/domain/place_record.dart';
 import 'package:makan_mana/features/odds/presentation/odds_providers.dart';
+import 'package:makan_mana/features/places/domain/place.dart';
+
+Place _place(String id) => Place(
+  id: id,
+  name: id,
+  rating: null,
+  reviewCount: 0,
+  distanceMetres: 100,
+  latitude: 3.1,
+  longitude: 101.7,
+  openNow: true,
+);
 
 void main() {
   final DateTime lunch = DateTime(2026, 12, 4, 12, 30);
@@ -25,6 +37,47 @@ void main() {
     expect(weightOf(won(2), lunch), 0.25);
     expect(weightOf(won(3), lunch), 0.125);
     expect(weightOf(won(3), DateTime(2026, 12, 5, 9)), 1);
+  });
+
+  test('a skip lowers the odds by 30%, wearing off by half each week', () {
+    final PlaceRecord skipped = PlaceRecord(skips: <DateTime>[today]);
+    expect(weightOf(skipped, lunch), closeTo(0.7, 1e-9));
+    expect(weightOf(skipped, DateTime(2026, 12, 11, 12)), closeTo(0.85, 1e-9));
+    expect(weightOf(skipped, DateTime(2027, 1, 1, 12)), greaterThan(0.95));
+  });
+
+  test('no number of skips takes a place below a fifth', () {
+    final PlaceRecord r = PlaceRecord(
+      skips: <DateTime>[for (int i = 0; i < 20; i++) today],
+    );
+    expect(weightOf(r, lunch), minWeight);
+    // Today's wins still halve it below that, until midnight.
+    expect(weightOf(r.copyWith(wins: <DateTime>[today]), lunch), minWeight / 2);
+  });
+
+  test('skips older than two months are forgotten', () {
+    final PlaceRecord r = PlaceRecord(
+      skips: <DateTime>[DateTime(2026, 10, 1), DateTime(2026, 11, 20)],
+    );
+    expect(r.prunedTo(today).skips, <DateTime>[DateTime(2026, 11, 20)]);
+  });
+
+  test('a pick can leave out the place just skipped', () {
+    final ProviderContainer c = ProviderContainer();
+    addTearDown(c.dispose);
+    final List<Place> two = <Place>[_place('a'), _place('b')];
+    final math.Random rng = math.Random(2);
+    for (int i = 0; i < 50; i++) {
+      expect(c.read(oddsProvider.notifier).pick(two, rng, except: 'a').id, 'b');
+    }
+    // With nothing else on the wheel, it stays.
+    expect(
+      c
+          .read(oddsProvider.notifier)
+          .pick(<Place>[_place('a')], rng, except: 'a')
+          .id,
+      'a',
+    );
   });
 
   test('a pick follows the weights', () {
@@ -64,9 +117,13 @@ void main() {
 
   test('records survive a round trip through JSON', () {
     final Map<String, PlaceRecord> before = <String, PlaceRecord>{
-      'kafe': PlaceRecord(wins: <DateTime>[today, today]),
+      'kafe': PlaceRecord(
+        wins: <DateTime>[today, today],
+        skips: <DateTime>[DateTime(2026, 11, 30)],
+      ),
     };
     final Map<String, PlaceRecord> after = decodeRecords(encodeRecords(before));
     expect(after['kafe']!.wins, <DateTime>[today, today]);
+    expect(after['kafe']!.skips, <DateTime>[DateTime(2026, 11, 30)]);
   });
 }

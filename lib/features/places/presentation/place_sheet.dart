@@ -13,14 +13,14 @@ import 'maps_link.dart';
 import 'places_providers.dart';
 
 /// The ways onward from a place: Google Maps first, with the way to stay
-/// in the app beside it. That is See on map where given, with Spin again
-/// as a link under the pair; otherwise Spin again itself.
+/// in the app beside it. That is See on map where given, with Skip as a
+/// link under the pair; otherwise Skip itself.
 class PlaceActions extends ConsumerWidget {
   const PlaceActions({
     super.key,
     required this.place,
     this.onSeeOnMap,
-    this.onSpinAgain,
+    this.onSkip,
   });
 
   final Place place;
@@ -28,17 +28,18 @@ class PlaceActions extends ConsumerWidget {
   /// Shows the place alone on the map; null leaves the button out.
   final VoidCallback? onSeeOnMap;
 
-  /// Null leaves Spin again out.
-  final VoidCallback? onSpinAgain;
+  /// Passes over a spin's winner and spins again without it. Null leaves
+  /// Skip out.
+  final VoidCallback? onSkip;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final VoidCallback? seeOnMap = onSeeOnMap;
-    final VoidCallback? spinAgain = onSpinAgain;
+    final VoidCallback? skip = onSkip;
     final (String, VoidCallback)? beside = seeOnMap != null
         ? ('See on map', seeOnMap)
-        : spinAgain != null
-        ? ('Spin again', spinAgain)
+        : skip != null
+        ? ('Skip', skip)
         : null;
     final Widget maps = FilledButton(
       onPressed: () => openInMaps(context, ref, place),
@@ -70,10 +71,10 @@ class PlaceActions extends ConsumerWidget {
           )
         else
           maps,
-        if (seeOnMap != null && spinAgain != null) ...<Widget>[
+        if (seeOnMap != null && skip != null) ...<Widget>[
           const SizedBox(height: AppSpacing.sm),
           TextButton(
-            onPressed: spinAgain,
+            onPressed: skip,
             style: TextButton.styleFrom(
               minimumSize: const Size(48, 48),
               textStyle: const TextStyle(
@@ -82,7 +83,7 @@ class PlaceActions extends ConsumerWidget {
                 decoration: TextDecoration.underline,
               ),
             ),
-            child: const Text('Spin again'),
+            child: const Text('Skip'),
           ),
         ],
       ],

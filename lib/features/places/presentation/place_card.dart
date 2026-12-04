@@ -32,7 +32,7 @@ class PlaceCardHost extends ConsumerStatefulWidget {
     required this.won,
     required this.onClose,
     this.onSeeOnMap,
-    this.onSpinAgain,
+    this.onSkip,
     this.onBack,
     this.onGone,
   });
@@ -46,7 +46,7 @@ class PlaceCardHost extends ConsumerStatefulWidget {
   final VoidCallback onClose;
 
   final VoidCallback? onSeeOnMap;
-  final VoidCallback? onSpinAgain;
+  final VoidCallback? onSkip;
 
   /// Back on the card, in place of stepping it down a height at a time.
   final VoidCallback? onBack;
@@ -488,7 +488,7 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
                                         PlaceActions(
                                           place: place,
                                           onSeeOnMap: widget.onSeeOnMap,
-                                          onSpinAgain: widget.onSpinAgain,
+                                          onSkip: widget.onSkip,
                                         ),
                                       ],
                                     ),

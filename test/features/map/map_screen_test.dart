@@ -228,7 +228,7 @@ void main() {
       lessThan(AppSpacing.lg + AppSpacing.lg + 1),
     );
     // A tapped pin is not a spin's winner, so it offers no spin.
-    expect(find.text('Spin again'), findsNothing);
+    expect(find.text('Skip'), findsNothing);
     // Pulled down, it is the card again, and the bar comes back.
     await tester.drag(find.text('Rating'), const Offset(0, 500));
     await tester.pumpAndSettle();
@@ -560,14 +560,17 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('Spin again goes back to the wheel to spin it, with every '
+    testWidgets('Skip goes back to the wheel to spin it, with every '
         'place back on the map', (WidgetTester tester) async {
       await show(tester);
       await sent(tester);
       final int rings = shown!.ringTick;
-      await tester.tap(find.text('Spin again'));
+      await tester.tap(find.text('Skip'));
       await tester.pumpAndSettle();
+      final String winner = container.read(oddsProvider).entries.single.key;
       expect(container.read(backToWheelProvider)?.spin, isTrue);
+      expect(container.read(backToWheelProvider)?.skipped, winner);
+      expect(container.read(oddsProvider)[winner]!.skips, hasLength(1));
       expect(shown!.aloneId, isNull);
       expect(find.text('Today you are eating at'), findsNothing);
       // No spin on the map.
@@ -586,20 +589,24 @@ void main() {
       expect(find.text('Today you are eating at'), findsNothing);
     });
 
-    testWidgets("a spin made on the map keeps its Spin again on the map", (
+    testWidgets("a spin made on the map keeps its Skip on the map", (
       WidgetTester tester,
     ) async {
       await show(tester, reduceMotion: true);
       await tester.tap(find.text('Spin'));
       await tester.pump();
       await tester.pump();
+      final String first = shown!.selectedId!;
       await tester.tap(find.text('Rating'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Spin again'));
+      await tester.tap(find.text('Skip'));
       await tester.pump();
       await tester.pump();
       expect(container.read(backToWheelProvider), isNull);
       expect(shown!.ringTick, 2);
+      expect(container.read(oddsProvider)[first]!.skips, hasLength(1));
+      // The spin runs again without the place skipped.
+      expect(shown!.selectedId, isNot(first));
     });
   });
 

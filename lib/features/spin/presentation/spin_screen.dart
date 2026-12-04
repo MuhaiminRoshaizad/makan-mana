@@ -53,6 +53,9 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
   /// The place the wheel landed on, shown on its card.
   Place? _won;
 
+  /// A winner just skipped, left out of the next spin.
+  String? _skipped;
+
   @override
   void initState() {
     super.initState();
@@ -82,6 +85,7 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
 
   void _landed(Place place) {
     ref.read(oddsProvider.notifier).won(place.id);
+    _skipped = null;
     _result?.cancel();
     final Duration flash = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
@@ -108,10 +112,16 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
                     _closeCard();
                     ref.read(aloneOnMapProvider.notifier).show(won.id);
                   },
-            onSpinAgain: () {
-              setState(() => _won = null);
-              _wheel.currentState?.spin();
-            },
+            onSkip: won == null
+                ? null
+                : () {
+                    ref.read(oddsProvider.notifier).skip(won.id);
+                    setState(() {
+                      _won = null;
+                      _skipped = won.id;
+                    });
+                    _wheel.currentState?.spin();
+                  },
           ),
         ),
       ],
@@ -127,10 +137,11 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
     final bool checking = ref.watch(locationCheckingProvider);
     // A real move changes the places; say why the wheel looks different.
     // Readings within GPS wander never reach here.
-    // Spin again on a card the wheel sent to the map: spin once the Spin
-    // tab is showing, so the wheel's ticker runs.
+    // Skip on a card the wheel sent to the map: spin once the Spin tab is
+    // showing, so the wheel's ticker runs.
     ref.listen<BackToWheel?>(backToWheelProvider, (_, BackToWheel? now) {
-      if (now?.spin != true) return;
+      if (now == null || !now.spin) return;
+      _skipped = now.skipped;
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => _wheel.currentState?.spin(),
       );
@@ -178,7 +189,9 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
             labelsEndAbove: _ArcLayout.labelsEndAbove(context),
             onLanded: (int i) => _landed(list[i]),
             choose: () => list.indexOf(
-              ref.read(oddsProvider.notifier).pick(list, _random),
+              ref
+                  .read(oddsProvider.notifier)
+                  .pick(list, _random, except: _skipped),
             ),
             onCurrent: (int i) => setState(() => _current = i),
             onSpinning: (bool on) {

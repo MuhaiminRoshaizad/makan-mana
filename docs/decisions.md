@@ -653,9 +653,16 @@ an eighth. Games use the same idea so luck does not come in streaks, as
 Dota 2's pseudo-random distribution lowers a chance after it fires, and
 Spotify's Fewer Repeats shuffle does the same for songs.
 
+Skip takes the place of Spin again on a winner's card (025, 027). It
+lowers the place's weight by 30%, an effect that halves each week, and
+spins again without it. It is a small cut because "not today" says little
+about the place. No weight goes below 0.2 or above 4
+before today's wins are counted, so no place drops out and none takes over.
+
 ### Consequences
 
 `oddsProvider` holds what the app remembers about each place, by Google
 place id, and `PrefsOddsStore` keeps it on the phone. Nothing leaves it.
-Wins from earlier days are dropped when the app starts.
+Wins from earlier days, and skips over two months old, are dropped when
+the app starts.
 
