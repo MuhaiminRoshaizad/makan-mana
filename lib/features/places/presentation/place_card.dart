@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/nav_cover.dart';
 import '../../../core/widgets/tab_back.dart';
+import '../../odds/presentation/been_here.dart';
 import '../../odds/presentation/favourite_button.dart';
 import '../domain/place.dart';
 import 'place_sheet.dart';
@@ -493,6 +494,7 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
                                           onSeeOnMap: widget.onSeeOnMap,
                                           onSkip: widget.onSkip,
                                         ),
+                                        BeenHere(placeId: place.id),
                                       ],
                                     ),
                                   ),

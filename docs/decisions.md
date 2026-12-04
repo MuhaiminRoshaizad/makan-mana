@@ -675,6 +675,13 @@ pass (Kapoor, Subbian, Srivastava and Schrater, "Just in Time
 Recommendations: Modeling the Dynamics of Boredom in Activity Streams",
 WSDM 2015). It can still win any day.
 
+Once lunch was had at a place, its card asks "Been here?" with Good and
+Not great, and keeps a note for next time. Good raises the weight by 30%
+and Not great halves it. Not great moves it further than a skip, since a
+rating says more than a pass does (Hu, Koren and Volinsky, "Collaborative
+Filtering for Implicit Feedback Datasets", ICDM 2008). Only the latest
+answer counts, and tapping it again takes it back.
+
 ### Consequences
 
 `oddsProvider` holds what the app remembers about each place, by Google

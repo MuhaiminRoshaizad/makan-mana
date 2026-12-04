@@ -65,6 +65,26 @@ void main() {
     expect(weightOf(ate, DateTime(2026, 12, 11, 12)), 1);
   });
 
+  test('Good raises the odds by 30%, Not great halves them; the same answer '
+      'again takes it back', () {
+    expect(weightOf(const PlaceRecord(verdict: Verdict.good), lunch), 1.3);
+    expect(weightOf(const PlaceRecord(verdict: Verdict.notGreat), lunch), 0.5);
+    final ProviderContainer c = ProviderContainer(
+      overrides: [clockProvider.overrideWithValue(() => lunch)],
+    );
+    addTearDown(c.dispose);
+    final OddsNotifier odds = c.read(oddsProvider.notifier);
+    odds.rate('a', Verdict.good);
+    odds.rate('a', Verdict.notGreat);
+    expect(c.read(oddsProvider)['a']!.verdict, Verdict.notGreat);
+    odds.rate('a', Verdict.notGreat);
+    expect(c.read(oddsProvider)['a']!.verdict, isNull);
+    odds.setNote('a', '  Ask for less spicy ');
+    expect(c.read(oddsProvider)['a']!.note, 'Ask for less spicy');
+    odds.setNote('a', '   ');
+    expect(c.read(oddsProvider)['a']!.note, isNull);
+  });
+
   test('only one place a day is lunch; marking another lets the first go', () {
     final ProviderContainer c = ProviderContainer(
       overrides: [clockProvider.overrideWithValue(() => lunch)],
@@ -157,6 +177,8 @@ void main() {
         skips: <DateTime>[DateTime(2026, 11, 30)],
         favourite: true,
         visits: <DateTime>[DateTime(2026, 11, 28)],
+        verdict: Verdict.notGreat,
+        note: 'Ask for less spicy',
       ),
     };
     final Map<String, PlaceRecord> after = decodeRecords(encodeRecords(before));
@@ -164,5 +186,7 @@ void main() {
     expect(after['kafe']!.skips, <DateTime>[DateTime(2026, 11, 30)]);
     expect(after['kafe']!.favourite, isTrue);
     expect(after['kafe']!.visits, <DateTime>[DateTime(2026, 11, 28)]);
+    expect(after['kafe']!.verdict, Verdict.notGreat);
+    expect(after['kafe']!.note, 'Ask for less spicy');
   });
 }

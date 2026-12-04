@@ -55,6 +55,20 @@ class OddsNotifier extends Notifier<Map<String, PlaceRecord>> {
   void toggleFavourite(String id) =>
       _update(id, (PlaceRecord r) => r.copyWith(favourite: !r.favourite));
 
+  /// Says how lunch at [id] was; the same answer again takes it back.
+  void rate(String id, Verdict verdict) => _update(
+    id,
+    (PlaceRecord r) =>
+        r.copyWith(verdict: () => r.verdict == verdict ? null : verdict),
+  );
+
+  /// Keeps [note] for [id]; a blank one is dropped.
+  void setNote(String id, String note) => _update(
+    id,
+    (PlaceRecord r) =>
+        r.copyWith(note: () => note.trim().isEmpty ? null : note.trim()),
+  );
+
   /// The place where lunch is today, by Google id, if it has been chosen.
   String? get lunchToday => lunchTodayIn(state, dayOf(_now));
 

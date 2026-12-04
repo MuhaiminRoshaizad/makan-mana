@@ -9,6 +9,12 @@ double weightOf(PlaceRecord? record, DateTime now) {
   final DateTime today = dayOf(now);
   // A favourite is the strongest thing anyone says about a place.
   double w = record.favourite ? 2 : 1;
+  // A meal someone rated says more than a skip, either way.
+  w *= switch (record.verdict) {
+    Verdict.good => 1.3,
+    Verdict.notGreat => 0.5,
+    null => 1,
+  };
   // "Not today" says little, so a skip lowers the odds by 30% and wears
   // off by half every week.
   for (final DateTime d in record.skips) {

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:makan_mana/core/clock/clock.dart';
 import 'package:makan_mana/core/theme/app_theme.dart';
 import 'package:makan_mana/core/widgets/tab_back.dart';
+import 'package:makan_mana/features/odds/domain/place_record.dart';
 import 'package:makan_mana/features/odds/presentation/odds_providers.dart';
 import 'package:makan_mana/features/places/domain/place_name.dart';
 import 'package:makan_mana/features/places/domain/opening_hours.dart';
@@ -565,6 +566,53 @@ void main() {
     expect(c.read(oddsProvider)[mamak.id]!.visits, isEmpty);
     expect(find.text('Eating here today'), findsOneWidget);
     expect(find.textContaining("Today's lunch is"), findsNothing);
+  });
+
+  testWidgets('once lunch was had there, the card asks how it was and keeps '
+      'a note', (WidgetTester tester) async {
+    await show(tester, place: kafe, full: false);
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    expect(find.text('Been here?'), findsNothing);
+    final ProviderContainer c = ProviderScope.containerOf(
+      tester.element(find.byType(PlaceCardHost)),
+    );
+    await tester.tap(find.text("We're going"));
+    await tester.pumpAndSettle();
+    expect(find.text('Been here?'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Good'));
+    await tester.tap(find.text('Good'));
+    await tester.pumpAndSettle();
+    expect(c.read(oddsProvider)[kafe.id]!.verdict, Verdict.good);
+    expect(
+      tester.getSemantics(find.text('Good')),
+      isSemantics(isToggled: true, hasToggledState: true, isButton: true),
+    );
+    // Going back on the visit keeps what was said about the food.
+    await tester.tap(find.text('Going'));
+    await tester.pumpAndSettle();
+    expect(find.text('Been here?'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Add a note'));
+    await tester.tap(find.text('Add a note'));
+    await tester.pumpAndSettle();
+    // The keyboard up: Save stays above it.
+    tester.view.viewInsets = FakeViewPadding(
+      bottom: 300 * tester.view.devicePixelRatio,
+    );
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.text('Save')).bottom,
+      lessThanOrEqualTo(915 - 300),
+    );
+    await tester.enterText(find.byType(TextField), 'Ask for less spicy');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(c.read(oddsProvider)[kafe.id]!.note, 'Ask for less spicy');
+    expect(find.text('Ask for less spicy'), findsOneWidget);
+    expect(find.text('Add a note'), findsNothing);
   });
 
   double creditShown(WidgetTester tester) => tester

@@ -45,6 +45,8 @@ Map<String, Object?> encodeRecords(Map<String, PlaceRecord> records) =>
           'wins': <String>[for (final DateTime d in e.value.wins) _date(d)],
           'skips': <String>[for (final DateTime d in e.value.skips) _date(d)],
           if (e.value.favourite) 'favourite': true,
+          if (e.value.verdict case final Verdict v) 'verdict': _verdicts[v],
+          if (e.value.note case final String n) 'note': n,
           'visits': <String>[for (final DateTime d in e.value.visits) _date(d)],
         },
     };
@@ -62,6 +64,17 @@ Map<String, PlaceRecord> decodeRecords(Map<String, dynamic> j) {
           skips: dates(r, 'skips'),
           favourite: r['favourite'] == true,
           visits: dates(r, 'visits'),
+          verdict: _verdicts.entries
+              .where((MapEntry<Verdict, String> v) => v.value == r['verdict'])
+              .firstOrNull
+              ?.key,
+          note: r['note'] as String?,
         ),
   };
 }
+
+/// How a verdict is written down.
+const Map<Verdict, String> _verdicts = <Verdict, String>{
+  Verdict.good: 'good',
+  Verdict.notGreat: 'not-great',
+};

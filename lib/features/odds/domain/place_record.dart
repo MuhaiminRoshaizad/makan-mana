@@ -1,3 +1,6 @@
+/// What was said about a meal at a place.
+enum Verdict { good, notGreat }
+
 /// What the app remembers about one place, to set its odds
 /// (docs/decisions.md 028). Days are kept as dates at midnight, local time.
 class PlaceRecord {
@@ -6,6 +9,8 @@ class PlaceRecord {
     this.skips = const <DateTime>[],
     this.favourite = false,
     this.visits = const <DateTime>[],
+    this.verdict,
+    this.note,
   });
 
   /// The days the place won a spin, once for each win.
@@ -20,22 +25,37 @@ class PlaceRecord {
   /// The days lunch was had there, oldest first, at most one a day.
   final List<DateTime> visits;
 
+  /// How lunch there was, the latest answer.
+  final Verdict? verdict;
+
+  /// A line kept for next time, such as what to order.
+  final String? note;
+
   /// Skips older than this no longer change the odds enough to keep.
   static const int skipKeptDays = 60;
 
   bool get isEmpty =>
-      wins.isEmpty && skips.isEmpty && !favourite && visits.isEmpty;
+      wins.isEmpty &&
+      skips.isEmpty &&
+      !favourite &&
+      visits.isEmpty &&
+      verdict == null &&
+      note == null;
 
   PlaceRecord copyWith({
     List<DateTime>? wins,
     List<DateTime>? skips,
     bool? favourite,
     List<DateTime>? visits,
+    Verdict? Function()? verdict,
+    String? Function()? note,
   }) => PlaceRecord(
     wins: wins ?? this.wins,
     skips: skips ?? this.skips,
     favourite: favourite ?? this.favourite,
     visits: visits ?? this.visits,
+    verdict: verdict == null ? this.verdict : verdict(),
+    note: note == null ? this.note : note(),
   );
 
   /// The record with nothing older than [today] that no longer counts.
