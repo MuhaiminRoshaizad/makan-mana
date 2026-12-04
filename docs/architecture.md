@@ -14,6 +14,7 @@ and map tiles fetched from OpenFreeMap.
 | Location   | `geolocator` |
 | Storage    | `shared_preferences` (`SharedPreferencesWithCache`) for the filters and each place's odds |
 | Links      | `url_launcher` to open a place in Google Maps |
+| Reminders  | `flutter_local_notifications` for the one local reminder to rate lunch |
 
 ## Folder layout
 
@@ -50,6 +51,7 @@ talks to a plugin or an asset directly.
 | `LocationRepository` | `GeolocatorLocationRepository` | always |
 | `FiltersStore`       | `PrefsFiltersStore`, `MemoryFiltersStore` | `main.dart` overrides with prefs; tests use memory |
 | `OddsStore`          | `PrefsOddsStore`, `MemoryOddsStore` | `main.dart` overrides with prefs; tests use memory |
+| `LunchReminder`      | `LocalLunchReminder`, `MemoryLunchReminder` | `main.dart` overrides with the local one; tests use memory |
 
 The places a screen shows are worked out by a chain of providers in
 `features/places/presentation/places_providers.dart`:
@@ -88,6 +90,7 @@ Other state:
 | `aloneOnMapProvider`    | The one place the map shows on its own after See on map |
 | `backToWheelProvider`   | A card sent from the wheel going back to it, to spin again or not |
 | `oddsProvider`          | What the app remembers about each place, which sets its odds |
+| `lunchReminderProvider` | The reminder to say how lunch was, and taps on it |
 | `mapStartProvider`      | Where a map with no location starts: the middle of the list |
 | `clockProvider`         | The time now, fixed in tests, for open and closed |
 | `routerProvider`        | The `GoRouter` |

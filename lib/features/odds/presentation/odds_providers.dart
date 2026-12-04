@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/clock/clock.dart';
 import '../../places/domain/place.dart';
 import '../domain/odds.dart';
+import '../domain/lunch_reminder.dart';
 import '../domain/odds_store.dart';
 import '../domain/place_record.dart';
 
@@ -12,6 +13,12 @@ import '../domain/place_record.dart';
 /// tests get one that forgets.
 final Provider<OddsStore> oddsStoreProvider = Provider<OddsStore>(
   (Ref ref) => MemoryOddsStore(),
+);
+
+/// The reminder to say how lunch was. The app opens the real one in main;
+/// tests get one that shows nothing.
+final Provider<LunchReminder> lunchReminderProvider = Provider<LunchReminder>(
+  (Ref ref) => MemoryLunchReminder(),
 );
 
 /// What the app remembers about each place, by Google place id.

@@ -6,6 +6,7 @@ import '../../../core/clock/clock.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../odds/domain/place_record.dart';
+import '../../odds/presentation/lunch_here.dart';
 import '../../odds/presentation/odds_providers.dart';
 import '../domain/place.dart';
 import '../domain/place_name.dart';
@@ -47,7 +48,6 @@ class PlaceActions extends ConsumerWidget {
             lunchTodayIn(m, dayOf(ref.read(clockProvider)())),
       ),
     );
-    final OddsNotifier odds = ref.read(oddsProvider.notifier);
     final bool here = lunch == place.id;
     final VoidCallback? skip = here || !won ? null : onSkip;
     final VoidCallback? seeOnMap = onSeeOnMap;
@@ -55,7 +55,7 @@ class PlaceActions extends ConsumerWidget {
     final Widget eat = here
         ? OutlinedButton.icon(
             key: const ValueKey<String>('here'),
-            onPressed: () => odds.notEatingHere(place.id),
+            onPressed: () => notEatingHere(ref, place),
             style: _halfWidth,
             icon: const Icon(CupertinoIcons.checkmark_alt, size: 20),
             label: Text(
@@ -65,7 +65,7 @@ class PlaceActions extends ConsumerWidget {
           )
         : FilledButton(
             key: const ValueKey<String>('eat'),
-            onPressed: () => odds.eatHere(place.id),
+            onPressed: () => eatHere(context, ref, place),
             style: _halfWidth,
             child: Text(
               won

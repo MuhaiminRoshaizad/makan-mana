@@ -8,6 +8,9 @@
          only to debug and profile builds, so without it a release map stays
          blank. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The reminder to rate lunch is scheduled ahead, so it is set again
+         after a restart. Its timing is loose, so no exact-alarm permission. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
         android:label="Makan Mana"
         android:name="${applicationName}"
@@ -17,6 +20,21 @@
         <service
             android:name="com.baseflow.geolocator.GeolocatorLocationService"
             tools:node="remove" />
+        <!-- flutter_local_notifications: shows a scheduled reminder, and
+             schedules it again after a restart or an update. -->
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver
+            android:exported="false"
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
         <activity
             android:name=".MainActivity"
             android:exported="true"

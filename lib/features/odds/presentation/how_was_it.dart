@@ -12,12 +12,14 @@ import '../../../core/widgets/toast.dart';
 import '../../places/domain/place.dart';
 import '../../places/domain/place_name.dart';
 import '../../places/presentation/places_providers.dart';
+import '../domain/lunch_reminder.dart';
 import '../domain/place_record.dart';
 import 'odds_providers.dart';
 
 /// On opening the app, asks once how an earlier lunch was, if nobody said
-/// (docs/decisions.md 028). It waits for the opening to finish and for the
-/// places to load, since the question names the place.
+/// (docs/decisions.md 028), and asks again whenever a lunch reminder is
+/// tapped. It waits for the opening to finish and for the places to load,
+/// since the question names the place.
 class HowWasIt extends ConsumerStatefulWidget {
   const HowWasIt({super.key, required this.child});
 
@@ -36,11 +38,23 @@ enum _Answer { good, notGreat, didNotGo }
 class _HowWasItState extends ConsumerState<HowWasIt> {
   Timer? _timer;
   bool _waited = false;
-  bool _done = false;
+
+  /// The question on opening has been considered; it comes once.
+  bool _openingDone = false;
+
+  /// A sheet is up, so another question waits.
+  bool _asking = false;
+
+  /// The place whose reminder was tapped, waiting to be asked about.
+  String? _tapped;
+
+  late final LunchReminder _reminder = ref.read(lunchReminderProvider);
 
   @override
   void initState() {
     super.initState();
+    _reminder.tapped.addListener(_onTap);
+    _onTap();
     _timer = Timer(HowWasIt.wait, () {
       _waited = true;
       _maybeAsk();
@@ -50,23 +64,44 @@ class _HowWasItState extends ConsumerState<HowWasIt> {
   @override
   void dispose() {
     _timer?.cancel();
+    _reminder.tapped.removeListener(_onTap);
     super.dispose();
   }
 
+  void _onTap() {
+    final String? id = _reminder.tapped.value;
+    if (id == null) return;
+    _reminder.handled();
+    _tapped = id;
+    _maybeAsk();
+  }
+
   Future<void> _maybeAsk() async {
-    if (_done || !_waited || !mounted) return;
+    if (_asking || !_waited || !mounted) return;
     final List<Place>? nearby = ref.read(nearbyPlacesProvider).value;
     if (nearby == null) return;
-    _done = true;
     final OddsNotifier odds = ref.read(oddsProvider.notifier);
-    final String? id = odds.unasked;
+    final String? id;
+    if (_tapped != null) {
+      id = _tapped;
+      _tapped = null;
+    } else if (!_openingDone) {
+      _openingDone = true;
+      id = odds.unasked;
+    } else {
+      return;
+    }
     if (id == null) return;
+    final List<DateTime> visits =
+        ref.read(oddsProvider)[id]?.visits ?? const <DateTime>[];
     final Place? place = nearby.where((Place p) => p.id == id).firstOrNull;
-    // A place no longer in the list cannot be named, so it is not asked.
-    if (place == null) return;
-    final DateTime day = ref.read(oddsProvider)[id]!.visits.last;
+    // A place no longer in the list cannot be named, and a lunch taken back
+    // has nothing to ask about.
+    if (place == null || visits.isEmpty) return;
+    final DateTime day = visits.last;
     odds.asked(id);
     final String name = place.shownName.title;
+    _asking = true;
     final _Answer? answer = await showAppSheet<_Answer>(
       context,
       builder: (_) => _Question(
@@ -74,7 +109,8 @@ class _HowWasItState extends ConsumerState<HowWasIt> {
         when: _when(day, dayOf(ref.read(clockProvider)())),
       ),
     );
-    if (!mounted || answer == null) return;
+    _asking = false;
+    if (!mounted) return;
     switch (answer) {
       case _Answer.good:
         odds.rate(id, Verdict.good);
@@ -82,14 +118,19 @@ class _HowWasItState extends ConsumerState<HowWasIt> {
         odds.rate(id, Verdict.notGreat);
       case _Answer.didNotGo:
         odds.didNotGo(id);
+      case null:
+        break;
     }
-    if (answer != _Answer.didNotGo) {
+    if (answer == _Answer.good || answer == _Answer.notGreat) {
       showToast(context, "Saved to $name's card");
     }
+    // A reminder tapped while this sheet was up.
+    _maybeAsk();
   }
 
-  /// "Yesterday", or the date for anything older.
+  /// "Today", "Yesterday", or the date for anything older.
   static String _when(DateTime day, DateTime today) {
+    if (daysBetween(day, today) == 0) return 'Today';
     if (daysBetween(day, today) == 1) return 'Yesterday';
     String two(int n) => n.toString().padLeft(2, '0');
     return 'On ${two(day.day)}/${two(day.month)}/${day.year}';

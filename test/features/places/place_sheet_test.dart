@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:makan_mana/core/clock/clock.dart';
 import 'package:makan_mana/core/theme/app_theme.dart';
 import 'package:makan_mana/core/widgets/tab_back.dart';
+import 'package:makan_mana/features/odds/domain/lunch_reminder.dart';
 import 'package:makan_mana/features/odds/domain/place_record.dart';
 import 'package:makan_mana/features/odds/presentation/odds_providers.dart';
 import 'package:makan_mana/features/places/domain/place_name.dart';
@@ -63,6 +64,7 @@ void main() {
     bool won = true,
     VoidCallback? onSeeOnMap,
     List<Place> nearby = const <Place>[],
+    LunchReminder? reminder,
   }) async {
     opened = <Uri>[];
     canOpen = true;
@@ -85,6 +87,10 @@ void main() {
             return canOpen;
           }),
           nearbyPlacesProvider.overrideWith((_) async => nearby),
+          // Already offered and turned down, unless a test says otherwise.
+          lunchReminderProvider.overrideWithValue(
+            reminder ?? (MemoryLunchReminder()..offered = true),
+          ),
         ],
         child: MaterialApp(
           theme: buildAppTheme(),
@@ -536,6 +542,48 @@ void main() {
     expect(c.read(oddsProvider.notifier).lunchToday, isNull);
     expect(find.text("We're going"), findsOneWidget);
     expect(find.text('Skip'), findsOneWidget);
+  });
+
+  testWidgets("the first We're going offers a reminder, with the reason, "
+      'before the phone asks', (WidgetTester tester) async {
+    final MemoryLunchReminder reminder = MemoryLunchReminder();
+    await show(tester, place: kafe, full: false, reminder: reminder);
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("We're going"));
+    await tester.pumpAndSettle();
+    expect(find.text('Remind you to rate it?'), findsOneWidget);
+    expect(reminder.offered, isFalse);
+    await tester.tap(find.text('Remind me'));
+    await tester.pumpAndSettle();
+    expect(reminder.enabled, isTrue);
+    expect(reminder.remindingAbout, kafe.id);
+
+    // Taking the lunch back takes the reminder with it, and marking it
+    // again does not ask again.
+    await tester.tap(find.text('Going'));
+    await tester.pumpAndSettle();
+    expect(reminder.remindingAbout, isNull);
+    await tester.tap(find.text("We're going"));
+    await tester.pumpAndSettle();
+    expect(find.text('Remind you to rate it?'), findsNothing);
+    expect(reminder.remindingAbout, kafe.id);
+  });
+
+  testWidgets('Not now sets no reminder and is not asked again', (
+    WidgetTester tester,
+  ) async {
+    final MemoryLunchReminder reminder = MemoryLunchReminder();
+    await show(tester, place: kafe, full: false, reminder: reminder);
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("We're going"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Not now'));
+    await tester.pumpAndSettle();
+    expect(reminder.offered, isTrue);
+    expect(reminder.remindingAbout, isNull);
+    expect(find.text('Going'), findsOneWidget);
   });
 
   testWidgets("any place's card can be today's lunch, moving it from "

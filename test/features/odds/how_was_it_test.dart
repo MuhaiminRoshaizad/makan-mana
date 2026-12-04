@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:makan_mana/core/clock/clock.dart';
 import 'package:makan_mana/core/theme/app_theme.dart';
+import 'package:makan_mana/features/odds/domain/lunch_reminder.dart';
 import 'package:makan_mana/features/odds/domain/odds_store.dart';
 import 'package:makan_mana/features/odds/domain/place_record.dart';
 import 'package:makan_mana/features/odds/presentation/how_was_it.dart';
@@ -27,8 +28,9 @@ void main() {
 
   Future<ProviderContainer> open(
     WidgetTester tester,
-    MemoryOddsStore store,
-  ) async {
+    MemoryOddsStore store, {
+    MemoryLunchReminder? reminder,
+  }) async {
     await tester.binding.setSurfaceSize(const Size(412, 915));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
@@ -38,6 +40,9 @@ void main() {
           clockProvider.overrideWithValue(() => now),
           oddsStoreProvider.overrideWithValue(store),
           nearbyPlacesProvider.overrideWith((_) async => <Place>[kafe]),
+          lunchReminderProvider.overrideWithValue(
+            reminder ?? MemoryLunchReminder(),
+          ),
         ],
         child: MaterialApp(
           theme: buildAppTheme(),
@@ -100,5 +105,25 @@ void main() {
       });
     await open(tester, store);
     expect(find.text('How was Kafe Bertam?'), findsNothing);
+  });
+
+  testWidgets("a tapped reminder asks about today's lunch at once", (
+    WidgetTester tester,
+  ) async {
+    final MemoryLunchReminder reminder = MemoryLunchReminder()
+      ..tapped.value = 'kafe';
+    final MemoryOddsStore store = MemoryOddsStore()
+      ..save(<String, PlaceRecord>{
+        'kafe': PlaceRecord(visits: <DateTime>[DateTime(2026, 12, 4)]),
+      });
+    final ProviderContainer c = await open(tester, store, reminder: reminder);
+    expect(find.text('How was Kafe Bertam?'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
+    expect(reminder.tapped.value, isNull);
+    await tester.tap(find.text('Not great'));
+    await tester.pumpAndSettle();
+    expect(c.read(oddsProvider)['kafe']!.verdict, Verdict.notGreat);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
   });
 }

@@ -690,6 +690,17 @@ earlier day that nobody rated is asked about once, the next time the app
 opens, after the opening and once the places have loaded. The sheet
 offers Good, Not great and We didn't go, and the last lets the visit go.
 
+Two hours after lunch is marked, a local notification asks "How was X?",
+and tapping it opens the same question. There is only ever one reminder:
+marking another place moves it, and taking the lunch back cancels it.
+The first time anyone marks lunch, the app says what the reminder is for
+before the phone asks for permission. Saying no there
+means no reminder and no second ask, and the question on the next open
+still covers it. The timing is loose (Android's inexact alarm), so no
+exact-alarm permission is needed. flutter_local_notifications is held at
+22.x, since 23 needs Android Gradle Plugin 9.1 and compileSdk 37, ahead
+of what Flutter uses here.
+
 ### Consequences
 
 `oddsProvider` holds what the app remembers about each place, by Google

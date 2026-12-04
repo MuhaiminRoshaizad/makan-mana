@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
 import 'app/system_style.dart';
+import 'features/odds/data/local_lunch_reminder.dart';
 import 'features/odds/data/prefs_odds_store.dart';
 import 'features/odds/presentation/odds_providers.dart';
 import 'features/places/data/prefs_filters_store.dart';
@@ -18,14 +19,20 @@ Future<void> main() async {
   final SharedPreferencesWithCache prefs =
       await SharedPreferencesWithCache.create(
         cacheOptions: const SharedPreferencesWithCacheOptions(
-          allowList: <String>{PrefsFiltersStore.key, PrefsOddsStore.key},
+          allowList: <String>{
+            PrefsFiltersStore.key,
+            PrefsOddsStore.key,
+            LocalLunchReminder.key,
+          },
         ),
       );
+  final LocalLunchReminder reminder = await LocalLunchReminder.open(prefs);
   runApp(
     ProviderScope(
       overrides: [
         filtersStoreProvider.overrideWithValue(PrefsFiltersStore(prefs)),
         oddsStoreProvider.overrideWithValue(PrefsOddsStore(prefs)),
+        lunchReminderProvider.overrideWithValue(reminder),
       ],
       child: const MakanManaApp(opening: true),
     ),
