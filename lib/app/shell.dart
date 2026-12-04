@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/theme/app_tokens.dart';
 import '../core/widgets/nav_cover.dart';
+import '../features/odds/presentation/how_was_it.dart';
 import '../features/places/presentation/places_providers.dart';
 import 'floating_nav.dart';
 import 'tab_root.dart';
@@ -32,44 +33,47 @@ class AppShell extends ConsumerWidget {
     ref.listen<BackToWheel?>(backToWheelProvider, (_, BackToWheel? now) {
       if (now != null && shell.currentIndex != 0) _select(ref, 0);
     });
-    return Scaffold(
-      // The keyboard covers the bar, as on iOS, instead of lifting it.
-      resizeToAvoidBottomInset: false,
-      body: Stack(
-        children: <Widget>[
-          Positioned.fill(child: shell),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom:
-                MediaQuery.paddingOf(context).bottom + AppNavMetrics.bottomGap,
-            // A place card growing into its sheet pushes the bar away.
-            child: ValueListenableBuilder<double>(
-              valueListenable: ref.watch(navCoverProvider),
-              builder: (BuildContext context, double cover, Widget? bar) =>
-                  IgnorePointer(
-                    ignoring: cover > 0.5,
-                    child: Transform.translate(
-                      offset: Offset(
-                        0,
-                        cover *
-                            (AppNavMetrics.height +
-                                AppNavMetrics.bottomGap +
-                                MediaQuery.paddingOf(context).bottom +
-                                AppSpacing.lg),
+    return HowWasIt(
+      child: Scaffold(
+        // The keyboard covers the bar, as on iOS, instead of lifting it.
+        resizeToAvoidBottomInset: false,
+        body: Stack(
+          children: <Widget>[
+            Positioned.fill(child: shell),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom:
+                  MediaQuery.paddingOf(context).bottom +
+                  AppNavMetrics.bottomGap,
+              // A place card growing into its sheet pushes the bar away.
+              child: ValueListenableBuilder<double>(
+                valueListenable: ref.watch(navCoverProvider),
+                builder: (BuildContext context, double cover, Widget? bar) =>
+                    IgnorePointer(
+                      ignoring: cover > 0.5,
+                      child: Transform.translate(
+                        offset: Offset(
+                          0,
+                          cover *
+                              (AppNavMetrics.height +
+                                  AppNavMetrics.bottomGap +
+                                  MediaQuery.paddingOf(context).bottom +
+                                  AppSpacing.lg),
+                        ),
+                        child: bar,
                       ),
-                      child: bar,
                     ),
+                child: Center(
+                  child: FloatingNav(
+                    index: shell.currentIndex,
+                    onSelect: (int i) => _select(ref, i),
                   ),
-              child: Center(
-                child: FloatingNav(
-                  index: shell.currentIndex,
-                  onSelect: (int i) => _select(ref, i),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

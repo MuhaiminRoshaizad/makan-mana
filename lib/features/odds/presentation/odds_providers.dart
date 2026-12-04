@@ -69,6 +69,35 @@ class OddsNotifier extends Notifier<Map<String, PlaceRecord>> {
         r.copyWith(note: () => note.trim().isEmpty ? null : note.trim()),
   );
 
+  /// A place where lunch was on an earlier day, not yet rated and not yet
+  /// asked about; the newest such lunch.
+  String? get unasked {
+    final DateTime today = dayOf(_now);
+    String? found;
+    DateTime? newest;
+    for (final MapEntry<String, PlaceRecord> e in state.entries) {
+      final PlaceRecord r = e.value;
+      if (r.visits.isEmpty || r.verdict != null) continue;
+      final DateTime day = r.visits.last;
+      if (!day.isBefore(today) || r.askedAbout == day) continue;
+      if (newest == null || day.isAfter(newest)) {
+        newest = day;
+        found = e.key;
+      }
+    }
+    return found;
+  }
+
+  /// The question about lunch at [id] has been put.
+  void asked(String id) =>
+      _update(id, (PlaceRecord r) => r.copyWith(askedAbout: r.visits.last));
+
+  /// Lunch at [id] was marked but nobody went: the visit is let go.
+  void didNotGo(String id) {
+    final List<DateTime> visits = state[id]?.visits ?? const <DateTime>[];
+    if (visits.isNotEmpty) _dropVisit(id, visits.last);
+  }
+
   /// The place where lunch is today, by Google id, if it has been chosen.
   String? get lunchToday => lunchTodayIn(state, dayOf(_now));
 

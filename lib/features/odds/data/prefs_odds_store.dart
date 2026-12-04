@@ -47,6 +47,7 @@ Map<String, Object?> encodeRecords(Map<String, PlaceRecord> records) =>
           if (e.value.favourite) 'favourite': true,
           if (e.value.verdict case final Verdict v) 'verdict': _verdicts[v],
           if (e.value.note case final String n) 'note': n,
+          if (e.value.askedAbout case final DateTime d) 'askedAbout': _date(d),
           'visits': <String>[for (final DateTime d in e.value.visits) _date(d)],
         },
     };
@@ -69,6 +70,7 @@ Map<String, PlaceRecord> decodeRecords(Map<String, dynamic> j) {
               .firstOrNull
               ?.key,
           note: r['note'] as String?,
+          askedAbout: r['askedAbout'] == null ? null : _parse(r['askedAbout']),
         ),
   };
 }

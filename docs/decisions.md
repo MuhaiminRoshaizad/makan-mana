@@ -680,7 +680,10 @@ Not great, and keeps a note for next time. Good raises the weight by 30%
 and Not great halves it. Not great moves it further than a skip, since a
 rating says more than a pass does (Hu, Koren and Volinsky, "Collaborative
 Filtering for Implicit Feedback Datasets", ICDM 2008). Only the latest
-answer counts, and tapping it again takes it back.
+answer counts, and tapping it again takes it back. A lunch from an
+earlier day that nobody rated is asked about once, the next time the app
+opens, after the opening and once the places have loaded. The sheet
+offers Good, Not great and We didn't go, and the last lets the visit go.
 
 ### Consequences
 

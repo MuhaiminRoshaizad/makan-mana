@@ -11,6 +11,7 @@ class PlaceRecord {
     this.visits = const <DateTime>[],
     this.verdict,
     this.note,
+    this.askedAbout,
   });
 
   /// The days the place won a spin, once for each win.
@@ -31,6 +32,10 @@ class PlaceRecord {
   /// A line kept for next time, such as what to order.
   final String? note;
 
+  /// The day of the lunch last asked about on opening the app, so the
+  /// question comes once.
+  final DateTime? askedAbout;
+
   /// Skips older than this no longer change the odds enough to keep.
   static const int skipKeptDays = 60;
 
@@ -40,7 +45,8 @@ class PlaceRecord {
       !favourite &&
       visits.isEmpty &&
       verdict == null &&
-      note == null;
+      note == null &&
+      askedAbout == null;
 
   PlaceRecord copyWith({
     List<DateTime>? wins,
@@ -49,6 +55,7 @@ class PlaceRecord {
     List<DateTime>? visits,
     Verdict? Function()? verdict,
     String? Function()? note,
+    DateTime? askedAbout,
   }) => PlaceRecord(
     wins: wins ?? this.wins,
     skips: skips ?? this.skips,
@@ -56,6 +63,7 @@ class PlaceRecord {
     visits: visits ?? this.visits,
     verdict: verdict == null ? this.verdict : verdict(),
     note: note == null ? this.note : note(),
+    askedAbout: askedAbout ?? this.askedAbout,
   );
 
   /// The record with nothing older than [today] that no longer counts.
