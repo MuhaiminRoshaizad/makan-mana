@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:makan_mana/core/theme/app_theme.dart';
-import 'package:makan_mana/features/odds/domain/place_record.dart';
 import 'package:makan_mana/features/odds/presentation/odds_providers.dart';
 import 'package:makan_mana/features/places/data/demo_places_repository.dart';
 import 'package:makan_mana/features/places/domain/place.dart';
@@ -250,42 +249,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('on wheel: 2'), findsOneWidget);
     expect(find.bySemanticsLabel('Filters, 5 in use'), findsOneWidget);
-  });
-
-  testWidgets('Reset odds asks first, then forgets what the wheel learned '
-      'but keeps hearts and notes', (WidgetTester tester) async {
-    await show(tester);
-    final ProviderContainer c = ProviderScope.containerOf(
-      tester.element(find.byType(FiltersButton)),
-    );
-    final OddsNotifier odds = c.read(oddsProvider.notifier);
-    odds.won('a');
-    odds.skip('b');
-    odds.toggleFavourite('b');
-    odds.setNote('c', 'Ask for less spicy');
-    odds.rate('c', Verdict.good);
-    await open(tester);
-    await tester.ensureVisible(find.text('Reset odds'));
-    await tester.tap(find.text('Reset odds'));
-    await tester.pumpAndSettle();
-    expect(find.text('Reset odds?'), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    expect(c.read(oddsProvider)['a']!.wins, isNotEmpty);
-
-    await tester.tap(find.text('Reset odds'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(CupertinoDialogAction, 'Reset'));
-    await tester.pumpAndSettle();
-    final Map<String, PlaceRecord> left = c.read(oddsProvider);
-    expect(left.keys, unorderedEquals(<String>['b', 'c']));
-    expect(left['b']!.favourite, isTrue);
-    expect(left['b']!.skips, isEmpty);
-    expect(left['c']!.note, 'Ask for less spicy');
-    expect(left['c']!.verdict, isNull);
-    expect(find.text('Odds reset'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 4));
-    await tester.pumpAndSettle();
   });
 
   testWidgets('with large system text the sheet fits and Show stays above '

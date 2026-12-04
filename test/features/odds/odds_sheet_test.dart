@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -192,6 +193,42 @@ void main() {
       ),
       isEmpty,
     );
+  });
+
+  testWidgets('Reset odds at the foot asks first, then forgets what the '
+      'wheel learned but keeps hearts and notes', (WidgetTester tester) async {
+    final List<Place> wheel = <Place>[for (int i = 0; i < 3; i++) place(i)];
+    final ProviderContainer c = await open(tester, places: wheel);
+    c.read(oddsProvider.notifier)
+      ..won('p0')
+      ..skip('p1')
+      ..toggleFavourite('p1')
+      ..setNote('p2', 'Ask for less spicy')
+      ..rate('p2', Verdict.good);
+    await tapOpen(tester);
+    await tester.ensureVisible(find.text('Reset odds'));
+    await tester.tap(find.text('Reset odds'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reset odds?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(c.read(oddsProvider)['p0']!.wins, isNotEmpty);
+
+    await tester.tap(find.text('Reset odds'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CupertinoDialogAction, 'Reset'));
+    await tester.pumpAndSettle();
+    final Map<String, PlaceRecord> left = c.read(oddsProvider);
+    expect(left.keys, unorderedEquals(<String>['p1', 'p2']));
+    expect(left['p1']!.favourite, isTrue);
+    expect(left['p1']!.skips, isEmpty);
+    expect(left['p2']!.note, 'Ask for less spicy');
+    expect(left['p2']!.verdict, isNull);
+    expect(find.text('Odds reset'), findsOneWidget);
+    // The list shows the reset at once: only the hearted place differs.
+    expect(find.text('Lower odds'), findsNothing);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('with nothing on the wheel it says how to fill it', (

@@ -744,6 +744,9 @@ today, each with an arrow up or down. A skip is named for two weeks, after
 which it lowers the odds by under a tenth. Each row has a square in its
 wedge's colour, to find it on the wheel.
 
+Reset odds moves from the foot of the filters sheet (028) to the foot of
+this list, where the odds it clears are on screen. It still asks first.
+
 The card shows the place's chance on the row with its hours, at the right
 end, as "1 in 24 today", and a tap opens the list on that place. A win
 halves the odds at once, so a winner's card says the chance it won at,

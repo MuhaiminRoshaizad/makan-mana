@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
-import '../../../core/widgets/toast.dart';
 import '../../odds/presentation/favourite_button.dart';
 import '../../odds/presentation/odds_providers.dart';
 import '../domain/place.dart';
@@ -70,35 +69,6 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
   late final Set<String> _listed = ref.read(favouritesProvider);
 
   void _set(PlaceFilters f) => setState(() => _draft = f);
-
-  /// Forgets what the wheel learned, once the person says so.
-  Future<void> _confirmReset(BuildContext context) async {
-    final bool? reset = await showCupertinoDialog<bool>(
-      context: context,
-      barrierDismissible: true,
-      builder: (BuildContext context) => CupertinoAlertDialog(
-        title: const Text('Reset odds?'),
-        content: const Text(
-          'Every place goes back to the same odds. Wins, skips, lunches and '
-          'ratings are forgotten. Favourites and notes stay.',
-        ),
-        actions: <Widget>[
-          CupertinoDialogAction(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          CupertinoDialogAction(
-            isDestructiveAction: true,
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Reset'),
-          ),
-        ],
-      ),
-    );
-    if (reset != true || !mounted) return;
-    ref.read(oddsProvider.notifier).reset();
-    if (context.mounted) showToast(context, 'Odds reset');
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -298,15 +268,6 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
               1 => 'Show 1 place',
               final int n => 'Show $n places',
             }),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          TextButton(
-            onPressed: () => _confirmReset(context),
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.muted,
-              minimumSize: const Size(48, 48),
-            ),
-            child: const Text('Reset odds'),
           ),
         ],
       ),

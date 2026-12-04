@@ -1,4 +1,4 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +6,7 @@ import '../../../core/clock/clock.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/theme/wedge_colors.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../../core/widgets/toast.dart';
 import '../../places/domain/place.dart';
 import '../../places/domain/place_name.dart';
 import '../../places/presentation/places_providers.dart';
@@ -74,6 +75,35 @@ class _OddsSheetState extends ConsumerState<OddsSheet> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _toFocus(tries + 1));
   }
 
+  /// Forgets what the wheel learned, once the person says so.
+  Future<void> _confirmReset(BuildContext context) async {
+    final bool? reset = await showCupertinoDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (BuildContext context) => CupertinoAlertDialog(
+        title: const Text('Reset odds?'),
+        content: const Text(
+          'Every place goes back to the same odds. Wins, skips, lunches and '
+          'ratings are forgotten. Favourites and notes stay.',
+        ),
+        actions: <Widget>[
+          CupertinoDialogAction(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          CupertinoDialogAction(
+            isDestructiveAction: true,
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Reset'),
+          ),
+        ],
+      ),
+    );
+    if (reset != true || !mounted) return;
+    ref.read(oddsProvider.notifier).reset();
+    if (context.mounted) showToast(context, 'Odds reset');
+  }
+
   @override
   Widget build(BuildContext context) {
     final Map<String, PlaceRecord> records = ref.watch(oddsProvider);
@@ -122,6 +152,7 @@ class _OddsSheetState extends ConsumerState<OddsSheet> {
         const _Header('Lower odds'),
         for (final _Row r in lower) _PlaceItem(r, oneIn(r.weight, total)),
       ],
+      if (ranked.isNotEmpty) const _Reset(),
     ];
 
     return Column(
@@ -197,6 +228,18 @@ class _OddsSheetState extends ConsumerState<OddsSheet> {
                           count: count,
                           onTap: () => setState(() => _allEven = true),
                         ),
+                        _Reset() => Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.xl),
+                          child: OutlinedButton(
+                            onPressed: () => _confirmReset(context),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: AppColors.surface,
+                              foregroundColor: _OddsRow._down,
+                              side: const BorderSide(color: AppColors.line),
+                            ),
+                            child: const Text('Reset odds'),
+                          ),
+                        ),
                       },
                 ),
         ),
@@ -233,6 +276,10 @@ class _PlaceItem extends _Item {
 class _More extends _Item {
   const _More(this.count);
   final int count;
+}
+
+class _Reset extends _Item {
+  const _Reset();
 }
 
 class _Row {
