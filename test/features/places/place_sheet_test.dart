@@ -235,20 +235,38 @@ void main() {
     expect(c.read(oddsProvider)[mamak.id]?.favourite ?? false, isFalse);
   });
 
-  testWidgets('Skip asks for another spin', (WidgetTester tester) async {
+  testWidgets('Spin again asks for another spin', (WidgetTester tester) async {
     await show(tester);
-    await tester.tap(find.text('Skip'));
+    await tester.tap(find.text('Spin again'));
     expect(skipped, 1);
+  });
+
+  testWidgets('tapping the distance shows the place on the map; without a '
+      'map to show it on, the distance is only a figure', (
+    WidgetTester tester,
+  ) async {
+    int seen = 0;
+    await show(tester, full: false, onSeeOnMap: () => seen++);
+    expect(
+      tester.getSemantics(find.text('1.2 km')),
+      isSemantics(isButton: true, hasTapAction: true, hint: 'See on map'),
+    );
+    expect(find.byIcon(CupertinoIcons.chevron_right), findsOneWidget);
+    await tester.tap(find.text('1.2 km'));
+    expect(seen, 1);
+
+    await show(tester, full: false);
+    expect(find.byIcon(CupertinoIcons.chevron_right), findsNothing);
   });
 
   testWidgets('with large system text the sheet still fits, its last button '
       'above the navigation bar', (WidgetTester tester) async {
     await show(tester, scaler: const _DampedScaler());
     expect(tester.takeException(), isNull);
-    await tester.ensureVisible(find.text('Skip'));
+    await tester.ensureVisible(find.text('Spin again'));
     await tester.pumpAndSettle();
     expect(
-      tester.getRect(find.text('Skip')).bottom,
+      tester.getRect(find.text('Spin again')).bottom,
       lessThanOrEqualTo(915 - 48),
     );
   });
@@ -477,46 +495,57 @@ void main() {
     await show(tester, place: kafe, full: false, onSeeOnMap: () {});
     const List<String> buttons = <String>[
       'Open until 21:30',
-      'Skip',
       "We're going",
       'Open Google Maps',
-      'See on map',
+      'Spin again',
     ];
     for (final String t in buttons) {
       expect(find.text(t).hitTestable(), findsNothing, reason: t);
     }
-    expect(find.bySemanticsLabel('Skip'), findsNothing);
+    expect(find.bySemanticsLabel('Spin again'), findsNothing);
     await tester.tap(find.text('Rating'));
     await tester.pumpAndSettle();
     for (final String t in buttons) {
       expect(find.text(t).hitTestable(), findsOneWidget, reason: t);
     }
-    // Two rows of two: where lunch is, then the ways out. Each pair shares
-    // a row and a height.
-    final Rect skip = button(tester, 'Skip');
+    // One main button across the card, then the quieter two side by side
+    // under it.
     final Rect going = button(tester, "We're going");
     final Rect maps = button(tester, 'Open Google Maps');
-    final Rect map = button(tester, 'See on map');
-    for (final (Rect a, Rect b) in <(Rect, Rect)>[(skip, going), (maps, map)]) {
-      expect(b.top, a.top);
-      expect(b.height, a.height);
-      expect(b.left, greaterThan(a.right));
-    }
+    final Rect again = button(tester, 'Spin again');
+    final Rect figures = tester.getRect(
+      find.ancestor(of: find.text('Rating'), matching: find.byType(Row)).last,
+    );
+    expect(going.left, figures.left);
+    expect(going.right, figures.right);
     expect(maps.top, greaterThan(going.bottom));
+    expect(again.top, maps.top);
+    expect(again.left, greaterThan(maps.right));
+    expect(
+      find.ancestor(
+        of: find.text("We're going"),
+        matching: find.byType(FilledButton),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.ancestor(
+        of: find.text('Spin again'),
+        matching: find.byType(TextButton),
+      ),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('without See on map, Open Google Maps takes its row alone', (
-    WidgetTester tester,
-  ) async {
-    await show(tester, place: kafe, full: false);
+  testWidgets("a place that did not win has no Spin again, and Open Google "
+      'Maps sits alone under the main button', (WidgetTester tester) async {
+    await show(tester, place: kafe, full: false, won: false);
     await tester.tap(find.text('Rating'));
     await tester.pumpAndSettle();
+    expect(find.text('Spin again'), findsNothing);
     final Rect maps = button(tester, 'Open Google Maps');
-    final Rect going = button(tester, "We're going");
-    expect(maps.left, button(tester, 'Skip').left);
-    expect(maps.right, going.right);
-    await tester.tap(find.text('Skip'));
-    expect(skipped, 1);
+    final Rect eat = button(tester, "We're eating here");
+    expect(maps.center.dx, moreOrLessEquals(eat.center.dx, epsilon: 0.5));
   });
 
   testWidgets("We're going makes this today's lunch; tapping Going takes it "
@@ -531,14 +560,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.read(oddsProvider.notifier).lunchToday, kafe.id);
     expect(find.text('Going'), findsOneWidget);
-    // Alone in its row, a short label still spans it.
-    expect(
-      button(tester, 'Going').left,
-      button(tester, 'Open Google Maps').left,
+    // A short label still spans the card.
+    final Rect figures = tester.getRect(
+      find.ancestor(of: find.text('Rating'), matching: find.byType(Row)).last,
     );
-    expect(button(tester, 'Going').right, button(tester, 'See on map').right);
-    // Nothing to skip once you are going.
-    expect(find.text('Skip'), findsNothing);
+    expect(button(tester, 'Going').left, figures.left);
+    expect(button(tester, 'Going').right, figures.right);
+    // Nothing to spin again for once you are going; it fades where it
+    // stood, so nothing else moves.
+    final Rect maps = button(tester, 'Open Google Maps');
+    expect(find.text('Spin again').hitTestable(), findsNothing);
+    expect(find.semantics.byLabel('Spin again'), findsNothing);
     expect(
       tester.getSemantics(find.text('Going')),
       isSemantics(isToggled: true, hasToggledState: true, isButton: true),
@@ -547,7 +579,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.read(oddsProvider.notifier).lunchToday, isNull);
     expect(find.text("We're going"), findsOneWidget);
-    expect(find.text('Skip'), findsOneWidget);
+    expect(find.text('Spin again').hitTestable(), findsOneWidget);
+    // Open Google Maps kept its place in the row throughout.
+    expect(button(tester, 'Open Google Maps').left, maps.left);
+    expect(button(tester, 'Open Google Maps').width, maps.width);
   });
 
   testWidgets("the first We're going offers a reminder, with the reason, "
@@ -606,7 +641,7 @@ void main() {
     final ProviderContainer c = ProviderScope.containerOf(
       tester.element(find.byType(PlaceCardHost)),
     );
-    expect(find.text('Skip'), findsNothing);
+    expect(find.text('Spin again'), findsNothing);
     c.read(oddsProvider.notifier).eatHere(mamak.id);
     await tester.pumpAndSettle();
     expect(
@@ -715,7 +750,7 @@ void main() {
     expect(tester.getTopLeft(find.text('Gerai Baru')).dy, medium);
   });
 
-  testWidgets('with large system text the medium card fits, both buttons '
+  testWidgets('with large system text the medium card fits, every button '
       'whole', (WidgetTester tester) async {
     await show(
       tester,
@@ -728,11 +763,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(
-      tester.getRect(find.text('Skip')).bottom,
+      tester.getRect(find.text('Spin again')).bottom,
       lessThanOrEqualTo(915 - 48),
     );
     expect(
-      tester.getRect(find.text('See on map')).right,
+      tester.getRect(find.text('Spin again')).right,
       lessThanOrEqualTo(412),
     );
   });

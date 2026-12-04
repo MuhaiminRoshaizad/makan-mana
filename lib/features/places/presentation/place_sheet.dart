@@ -15,29 +15,25 @@ import 'hours_text.dart';
 import 'maps_link.dart';
 import 'places_providers.dart';
 
-/// The ways onward from a place, in two rows (docs/decisions.md 028).
-/// The first says where lunch is: a winner's Skip and We're going, or any
-/// other place's We're eating here. The second leads out: Open Google Maps,
-/// with See on map beside it where given.
+/// The ways onward from a place (docs/decisions.md 029): one main button
+/// across the card that says where lunch is, a winner's We're going or any
+/// other place's We're eating here, and under it the quieter Open Google
+/// Maps, beside Spin again on a winner's card.
 class PlaceActions extends ConsumerWidget {
   const PlaceActions({
     super.key,
     required this.place,
     this.won = false,
-    this.onSeeOnMap,
     this.onSkip,
   });
 
   final Place place;
 
-  /// A spin's winner, which says We're going and can be skipped.
+  /// A spin's winner, which says We're going and can be spun again.
   final bool won;
 
-  /// Shows the place alone on the map; null leaves the button out.
-  final VoidCallback? onSeeOnMap;
-
   /// Passes over a spin's winner and spins again without it. Null leaves
-  /// Skip out.
+  /// Spin again out.
   final VoidCallback? onSkip;
 
   @override
@@ -49,14 +45,13 @@ class PlaceActions extends ConsumerWidget {
       ),
     );
     final bool here = lunch == place.id;
-    final VoidCallback? skip = here || !won ? null : onSkip;
-    final VoidCallback? seeOnMap = onSeeOnMap;
+    final VoidCallback? skip = won ? onSkip : null;
+    final bool still = MediaQuery.disableAnimationsOf(context);
 
     final Widget eat = here
         ? OutlinedButton.icon(
             key: const ValueKey<String>('here'),
             onPressed: () => notEatingHere(ref, place),
-            style: _halfWidth,
             icon: const Icon(CupertinoIcons.checkmark_alt, size: 20),
             label: Text(
               won ? 'Going' : 'Eating here today',
@@ -66,7 +61,6 @@ class PlaceActions extends ConsumerWidget {
         : FilledButton(
             key: const ValueKey<String>('eat'),
             onPressed: () => eatHere(context, ref, place),
-            style: _halfWidth,
             child: Text(
               won
                   ? "We're going"
@@ -85,41 +79,30 @@ class PlaceActions extends ConsumerWidget {
               .firstOrNull
               ?.shownName
               .title;
-    final Widget maps = OutlinedButton(
+    final Widget maps = TextButton.icon(
       onPressed: () => openInMaps(context, ref, place),
-      style: _halfWidth,
-      child: const Text('Open Google Maps', textAlign: TextAlign.center),
+      icon: const Icon(CupertinoIcons.map, size: 18),
+      label: const Text('Open Google Maps', textAlign: TextAlign.center),
     );
-    final bool still = MediaQuery.disableAnimationsOf(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        _pair(
-          skip == null
-              ? null
-              : OutlinedButton(
-                  onPressed: skip,
-                  style: _halfWidth,
-                  child: const Text('Skip', textAlign: TextAlign.center),
-                ),
-          // One control, on once lunch here is marked; tapping it then
-          // takes the mark back.
-          MergeSemantics(
-            child: Semantics(
-              toggled: here,
-              child: AnimatedSwitcher(
-                duration: still ? Duration.zero : AppMotion.medium,
-                switchInCurve: AppMotion.enter,
-                // The default layout loosens the width, so a short label
-                // would shrink the button instead of filling its space.
-                layoutBuilder: (Widget? current, List<Widget> previous) =>
-                    Stack(
-                      fit: StackFit.passthrough,
-                      children: <Widget>[...previous, ?current],
-                    ),
-                child: eat,
+        // One control, on once lunch here is marked; tapping it then
+        // takes the mark back.
+        MergeSemantics(
+          child: Semantics(
+            toggled: here,
+            child: AnimatedSwitcher(
+              duration: still ? Duration.zero : AppMotion.medium,
+              switchInCurve: AppMotion.enter,
+              // The default layout loosens the width, so a short label
+              // would shrink the button instead of filling its space.
+              layoutBuilder: (Widget? current, List<Widget> previous) => Stack(
+                fit: StackFit.passthrough,
+                children: <Widget>[...previous, ?current],
               ),
+              child: eat,
             ),
           ),
         ),
@@ -132,44 +115,49 @@ class PlaceActions extends ConsumerWidget {
               style: const TextStyle(fontSize: 13, color: AppColors.muted),
             ),
           ),
-        const SizedBox(height: AppSpacing.sm),
-        _pair(
-          maps,
-          seeOnMap == null
-              ? null
-              : OutlinedButton(
-                  onPressed: seeOnMap,
-                  style: _halfWidth,
-                  child: const Text('See on map', textAlign: TextAlign.center),
+        const SizedBox(height: AppSpacing.xs),
+        if (skip == null)
+          Center(child: maps)
+        else
+          // Side by side, sharing a height; with large text a label wraps
+          // and both grow.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Expanded(child: maps),
+                const SizedBox(width: AppSpacing.sm),
+                // Once lunch here is marked there is nothing to spin again
+                // for; it fades where it stands, so nothing else moves.
+                Expanded(
+                  child: AnimatedOpacity(
+                    opacity: here ? 0 : 1,
+                    duration: still ? Duration.zero : AppMotion.short,
+                    child: IgnorePointer(
+                      ignoring: here,
+                      child: ExcludeSemantics(
+                        excluding: here,
+                        child: TextButton.icon(
+                          onPressed: skip,
+                          icon: const Icon(
+                            CupertinoIcons.arrow_clockwise,
+                            size: 18,
+                          ),
+                          label: const Text(
+                            'Spin again',
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-        ),
+              ],
+            ),
+          ),
       ],
     );
   }
-
-  /// Two buttons side by side, sharing a height, so the card stays short;
-  /// with large text a label wraps onto a second line and both grow. One
-  /// alone takes the whole row.
-  static Widget _pair(Widget? a, Widget? b) {
-    if (a == null || b == null) return (a ?? b)!;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Expanded(child: a),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(child: b),
-        ],
-      ),
-    );
-  }
-
-  /// Half the card wide: less padding at the sides, so a label fits.
-  static final ButtonStyle _halfWidth = ButtonStyle(
-    padding: const WidgetStatePropertyAll<EdgeInsets>(
-      EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-    ),
-  );
 }
 
 /// The top of a place's card and sheet: a spin's winner says so, then the
@@ -181,11 +169,16 @@ class PlaceSummary extends ConsumerWidget {
     required this.won,
     this.compact = false,
     this.nameEndGap = 0,
+    this.onSeeOnMap,
   });
 
   final Place place;
   final bool won;
   final bool compact;
+
+  /// Shows the place on the map, from a tap on its distance; null leaves
+  /// the distance a plain figure.
+  final VoidCallback? onSeeOnMap;
 
   /// Room kept clear at the end of the name and the line above it, as for
   /// a Close button in the corner.
@@ -259,6 +252,8 @@ class PlaceSummary extends ConsumerWidget {
             (formatCount(place.reviewCount), 'Reviews', false),
             (formatDistance(place.distanceMetres), 'Away', false),
           ],
+          onLast: onSeeOnMap,
+          lastHint: 'See on map',
         ),
       ],
     );
@@ -377,11 +372,18 @@ class PlaceReviews extends ConsumerWidget {
 }
 
 /// Three figures side by side in a hairline card, each over its label.
+/// The last can be tapped, as the distance shows the place on the map.
 class _Stats extends StatelessWidget {
-  const _Stats({required this.cells});
+  const _Stats({required this.cells, this.onLast, this.lastHint});
 
   /// Value, label, and whether the value gets a star before it.
   final List<(String, String, bool)> cells;
+
+  /// A tap on the last figure; null leaves it a plain figure.
+  final VoidCallback? onLast;
+
+  /// What a tap on the last figure does, for screen readers.
+  final String? lastHint;
 
   @override
   Widget build(BuildContext context) {
@@ -391,64 +393,91 @@ class _Stats extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadii.card),
         border: Border.all(color: AppColors.line),
       ),
-      child: IntrinsicHeight(
-        child: Row(
-          children: <Widget>[
-            for (int i = 0; i < cells.length; i++) ...<Widget>[
-              if (i > 0) const VerticalDivider(width: 1),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          if (cells[i].$3) ...<Widget>[
-                            const Icon(
-                              CupertinoIcons.star_fill,
-                              size: 15,
-                              color: AppColors.ink,
-                            ),
-                            const SizedBox(width: AppSpacing.xs),
-                          ],
-                          Flexible(
-                            child: Text(
-                              cells[i].$1,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                fontFeatures: <FontFeature>[
-                                  FontFeature.tabularFigures(),
+      child: ClipRRect(
+        // Inside the hairline, so a press fills the cell up to it.
+        borderRadius: BorderRadius.circular(AppRadii.card - 1),
+        child: IntrinsicHeight(
+          child: Row(
+            children: <Widget>[
+              for (int i = 0; i < cells.length; i++) ...<Widget>[
+                if (i > 0) const VerticalDivider(width: 1),
+                Expanded(
+                  child: i == cells.length - 1 && onLast != null
+                      ? Semantics(
+                          button: true,
+                          hint: lastHint,
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: InkWell(
+                              onTap: onLast,
+                              child: Row(
+                                children: <Widget>[
+                                  Expanded(child: _cell(cells[i])),
+                                  const Padding(
+                                    padding: EdgeInsets.only(
+                                      right: AppSpacing.sm,
+                                    ),
+                                    child: Icon(
+                                      CupertinoIcons.chevron_right,
+                                      size: 16,
+                                      color: AppColors.muted,
+                                    ),
+                                  ),
                                 ],
-                                color: AppColors.ink,
                               ),
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        cells[i].$2,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.muted,
-                        ),
-                      ),
-                    ],
-                  ),
+                        )
+                      : _cell(cells[i]),
                 ),
-              ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
   }
+
+  static Widget _cell((String, String, bool) cell) => Padding(
+    padding: const EdgeInsets.all(AppSpacing.md),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            if (cell.$3) ...<Widget>[
+              const Icon(
+                CupertinoIcons.star_fill,
+                size: 15,
+                color: AppColors.ink,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+            ],
+            Flexible(
+              child: Text(
+                cell.$1,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+                  color: AppColors.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          cell.$2,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 13, color: AppColors.muted),
+        ),
+      ],
+    ),
+  );
 }
 
 /// One review: its stars, how long ago, and what it says. A review longer

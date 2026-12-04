@@ -485,6 +485,15 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 place: selected,
                 won: _won,
                 onClose: () => _select(null),
+                onSeeOnMap: selected == null
+                    ? null
+                    : () => setState(() {
+                        _focus = (
+                          latitude: selected.latitude,
+                          longitude: selected.longitude,
+                        );
+                        _focusTick++;
+                      }),
                 onSkip: !_won || selected == null
                     ? null
                     : () => _skip(selected.id, list),

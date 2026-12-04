@@ -360,7 +360,7 @@ void main() {
       expect(repo.searches, 1);
       await tester.tap(find.text('Rating'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('See on map'));
+      await tester.tap(find.text('Away'));
       await loaded(tester);
       expect(repo.searches, 2);
       await tester.pump(const Duration(seconds: 6));
@@ -520,7 +520,7 @@ void main() {
         .data!;
     await tester.tap(find.text('Rating'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('See on map'));
+    await tester.tap(find.text('Away'));
     await tester.pumpAndSettle();
     expect(find.text('Today you are eating at'), findsNothing);
     final ProviderContainer c = ProviderScope.containerOf(
@@ -577,7 +577,7 @@ void main() {
 
     await tester.tap(find.text('Rating'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Skip'));
+    await tester.tap(find.text('Spin again'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Today you are eating at'), findsNothing);

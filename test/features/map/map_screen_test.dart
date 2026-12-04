@@ -202,6 +202,26 @@ void main() {
     expect(find.text('Away'), findsOneWidget);
   });
 
+  testWidgets('tapping the distance on a card flies the camera in on the '
+      'place, the card down to its smallest', (WidgetTester tester) async {
+    await show(tester);
+    final Place first = shown!.places.first;
+    shown!.onPinTap(first.id);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    final int before = shown!.focusTick;
+    await tester.tap(find.text('Away'));
+    await tester.pumpAndSettle();
+    expect(shown!.focusTick, before + 1);
+    expect(shown!.focus, (
+      latitude: first.latitude,
+      longitude: first.longitude,
+    ));
+    expect(find.text('Open Google Maps').hitTestable(), findsNothing);
+    expect(find.text(first.name), findsOneWidget);
+  });
+
   testWidgets('tapping the card, or pulling it up, opens the place in full', (
     WidgetTester tester,
   ) async {
@@ -228,7 +248,7 @@ void main() {
       lessThan(AppSpacing.lg + AppSpacing.lg + 1),
     );
     // A tapped pin is not a spin's winner, so it offers no spin.
-    expect(find.text('Skip'), findsNothing);
+    expect(find.text('Spin again'), findsNothing);
     // Pulled down, it is the card again, and the bar comes back.
     await tester.drag(find.text('Rating'), const Offset(0, 500));
     await tester.pumpAndSettle();
@@ -565,7 +585,7 @@ void main() {
       await show(tester);
       await sent(tester);
       final int rings = shown!.ringTick;
-      await tester.tap(find.text('Skip'));
+      await tester.tap(find.text('Spin again'));
       await tester.pumpAndSettle();
       final String winner = container.read(oddsProvider).entries.single.key;
       expect(container.read(backToWheelProvider)?.spin, isTrue);
@@ -599,7 +619,7 @@ void main() {
       final String first = shown!.selectedId!;
       await tester.tap(find.text('Rating'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Skip'));
+      await tester.tap(find.text('Spin again'));
       await tester.pump();
       await tester.pump();
       expect(container.read(backToWheelProvider), isNull);

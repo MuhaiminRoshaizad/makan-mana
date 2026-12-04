@@ -47,6 +47,7 @@ class PlaceCardHost extends ConsumerStatefulWidget {
   /// The card was closed from inside it: its Close, a pull down or Back.
   final VoidCallback onClose;
 
+  /// Shows the place on the map, from a tap on its distance.
   final VoidCallback? onSeeOnMap;
   final VoidCallback? onSkip;
 
@@ -198,6 +199,16 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
     // leave now too, in case it keeps the place.
     if (widget.place != null) _leave();
   }
+
+  /// The distance's tap, where the page gives one: the card drops to its
+  /// smallest so the place shows above it.
+  VoidCallback? get _seeOnMap => switch (widget.onSeeOnMap) {
+    final VoidCallback see => () {
+      _settle(0);
+      see();
+    },
+    null => null,
+  };
 
   /// A tap on the card: up a height, if there is one.
   void _growStep() {
@@ -472,6 +483,7 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
                                       place: place,
                                       won: widget.won,
                                       compact: true,
+                                      onSeeOnMap: _seeOnMap,
                                       // Room for the heart and Close at
                                       // the top right.
                                       nameEndGap: 88,
@@ -491,7 +503,6 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
                                         PlaceActions(
                                           place: place,
                                           won: widget.won,
-                                          onSeeOnMap: widget.onSeeOnMap,
                                           onSkip: widget.onSkip,
                                         ),
                                         BeenHere(placeId: place.id),

@@ -708,3 +708,34 @@ place id, and `PrefsOddsStore` keeps it on the phone. Nothing leaves it.
 Wins from earlier days, and skips over two months old, are dropped when
 the app starts.
 
+
+## 029: One card on both tabs, with one main button
+
+### Context
+
+A winner's card had four buttons on the Spin tab and three on the Map
+tab, and any other place's card had two. The card left out whichever
+buttons its tab gave no action for: the Map tab has no See on map, since
+the map is already showing, and only a winner can be skipped. The same
+place looked different depending on where it was opened, and four
+buttons of equal weight left no obvious first choice.
+
+### Decision
+
+The card is the same on both tabs. One full-width button says where lunch
+is: We're going on a winner's card, We're eating here on any other. Under
+it sit two quiet text buttons, Open Google Maps and, on a winner's card,
+Spin again. Spin again is what Skip was (028): it lowers the place's odds
+a little and spins again without it. Once lunch is marked, Spin again
+fades where it stands, so nothing else on the card moves.
+
+The distance figure takes over from See on map. It carries a chevron, and
+a tap shows the place on the map: the Spin tab switches to the map, and on
+the Map tab the camera flies in on the place while the card drops to its
+smallest height. The card keeps its three heights (025), and the wheel's
+wedges stay the same size (028).
+
+### Consequences
+
+`PlaceActions` no longer takes a See on map action; `PlaceSummary` does,
+for the distance.
