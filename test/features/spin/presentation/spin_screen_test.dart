@@ -216,7 +216,7 @@ void main() {
       filters: const PlaceFilters(minRating: 4.5, minReviews: 500),
     );
     await loaded(tester);
-    expect(find.text('Nothing nearby passes these filters'), findsOneWidget);
+    expect(find.text('Nothing nearby fits these filters'), findsOneWidget);
     expect(find.byType(SpinWheel), findsNothing);
 
     // The way out is right there.

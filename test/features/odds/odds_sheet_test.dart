@@ -171,7 +171,7 @@ void main() {
     await open(tester, places: wheel, focus: 'p8');
     await tapOpen(tester);
     expect(find.text('Kedai 8').hitTestable(), findsOneWidget);
-    expect(find.textContaining('more'), findsNothing);
+    expect(find.textContaining(RegExp(r'^And \d+ more')), findsNothing);
   });
 
   testWidgets('no lines between the rows', (WidgetTester tester) async {
@@ -236,7 +236,7 @@ void main() {
   ) async {
     await open(tester, places: const <Place>[]);
     await tapOpen(tester);
-    expect(find.textContaining('No places on the wheel yet'), findsOneWidget);
+    expect(find.textContaining('Nothing on the wheel yet'), findsOneWidget);
   });
 
   testWidgets('with large system text every row still fits', (

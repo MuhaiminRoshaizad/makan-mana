@@ -231,10 +231,8 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
       title: title,
       top: switch (places) {
         AsyncData<List<Place>>() => StatusMessage(
-          title: 'Nothing nearby passes these filters',
-          body:
-              'Go further, or lower the rating or the number of '
-              'reviews, to bring some places back.',
+          title: 'Nothing nearby fits these filters',
+          body: 'Try going further, or lower the rating or reviews.',
           action: 'Edit filters',
           onAction: () => showFiltersSheet(context),
           align: _align(context),
@@ -524,8 +522,8 @@ class _ChooseFirst extends StatelessWidget {
   Widget build(BuildContext context) => StatusMessage(
     title: 'What are you after today?',
     body:
-        'Choose how far to go and how good it should be, and the wheel '
-        'fills with places that fit.',
+        "Pick how far you'll go and how good it needs to be. The wheel "
+        'fills up with places that fit.',
     action: 'Choose',
     onAction: onChoose,
     align: _SpinScreenState._align(context),

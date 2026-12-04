@@ -83,8 +83,8 @@ class _OddsSheetState extends ConsumerState<OddsSheet> {
       builder: (BuildContext context) => CupertinoAlertDialog(
         title: const Text('Reset odds?'),
         content: const Text(
-          'Every place goes back to the same odds. Wins, skips, lunches and '
-          'ratings are forgotten. Favourites and notes stay.',
+          'Every place goes back to even. The wheel forgets wins, skips, '
+          'lunches and ratings, and keeps your favourites and notes.',
         ),
         actions: <Widget>[
           CupertinoDialogAction(
@@ -183,9 +183,9 @@ class _OddsSheetState extends ConsumerState<OddsSheet> {
               ),
               const SizedBox(height: AppSpacing.xs),
               const Text(
-                "Hearts and good meals raise a place's chance. A recent "
-                'lunch, a skip, a win today or a meal that was not great '
-                'lowers it for a while.',
+                'Places you heart or rate Good come up more often. Places '
+                'you ate at this week, skipped, won today or rated Not great '
+                'come up less, for a while.',
                 style: TextStyle(fontSize: 15, color: AppColors.muted),
               ),
             ],
@@ -196,8 +196,8 @@ class _OddsSheetState extends ConsumerState<OddsSheet> {
               ? const Padding(
                   padding: EdgeInsets.all(AppSpacing.xxl),
                   child: Text(
-                    'No places on the wheel yet. Choose your filters and '
-                    'the odds show here.',
+                    'Nothing on the wheel yet. Pick your filters and the '
+                    'odds will show here.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 15, color: AppColors.muted),
                   ),

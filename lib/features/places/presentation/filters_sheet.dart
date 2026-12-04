@@ -193,8 +193,8 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
                 0,
               ),
               child: Text(
-                'Opening hours come from Google Maps and can be out of date. '
-                'Places whose hours are not known are left out.',
+                'Hours come from Google Maps and can be out of date. '
+                'Places with no hours listed are left out.',
                 style: TextStyle(
                   fontSize: 13,
                   height: 1.45,
@@ -234,10 +234,10 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
               ),
               child: Text(
                 max != null && passing > max
-                    ? 'The nearest $max of the $passing that pass.'
+                    ? 'Showing the nearest $max of $passing that fit.'
                     : passing == 1
-                    ? 'The one place that passes.'
-                    : 'All $passing that pass.',
+                    ? 'Only 1 place fits.'
+                    : 'All $passing places fit.',
                 style: const TextStyle(
                   fontSize: 13,
                   height: 1.45,
@@ -248,8 +248,8 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
           const SizedBox(height: AppSpacing.xl),
           if (matching == 0) ...<Widget>[
             const Text(
-              'No places pass these filters. Go further, or lower the rating '
-              'or the reviews.',
+              'Nothing fits. Try going further, or lower the rating or '
+              'reviews.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 15, color: AppColors.muted),
             ),

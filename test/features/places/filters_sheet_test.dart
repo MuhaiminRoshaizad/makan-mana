@@ -140,14 +140,14 @@ void main() {
     await tester.drag(find.text('Minimum rating'), const Offset(0, -2000));
     await tester.pumpAndSettle();
     // 20 allowed, 15 pass: all of them go on.
-    expect(find.text('All 15 that pass.'), findsOneWidget);
+    expect(find.text('All 15 places fit.'), findsOneWidget);
     await tester.tap(find.text('5'));
     await tester.pumpAndSettle();
-    expect(find.text('The nearest 5 of the 15 that pass.'), findsOneWidget);
+    expect(find.text('Showing the nearest 5 of 15 that fit.'), findsOneWidget);
     expect(find.text('Show 5 places'), findsOneWidget);
     await tester.tap(find.text('All'));
     await tester.pumpAndSettle();
-    expect(find.text('All 15 that pass.'), findsOneWidget);
+    expect(find.text('All 15 places fit.'), findsOneWidget);
   });
 
   testWidgets('filters nothing passes say so and offer no way to apply', (
