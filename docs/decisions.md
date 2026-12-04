@@ -736,13 +736,16 @@ smallest height. The card keeps its three heights (025), and the wheel's
 wedges stay the same size (028).
 
 The odds are shown, where 028 kept them hidden. A round chart button at the
-Spin tab's top right, opposite Filters, opens Today's odds: every place on
-the wheel, most likely first, with its chance as a percentage and as 1 in
-N, a bar against the likeliest place, and a chip for each thing that moved
-it, such as Favourite, Good, Lunch here 2 days ago, Skipped today or Won
-today, each with an arrow up or down. A skip is named for two weeks, after
-which it lowers the odds by under a tenth. Each row has a square in its
-wedge's colour, to find it on the wheel.
+Spin tab's top right, opposite Filters, opens Today's odds: the places on
+the wheel in three groups, better odds, even odds and lower odds. A place
+in the first or last group shows its chance as 1 in N, and under its name
+what moved it, such as Favourite, Good, Lunch here 2 days ago, Skipped
+today or Won today, each with an arrow up or down. The even places share
+one chance, given once in their group's heading, and fold away after
+four, since on most days nearly every place is even. A skip is named for
+two weeks, after which it lowers the odds by under a tenth. Each row has a
+square in its wedge's colour, to find it on the wheel. The rows have no
+lines between them.
 
 Reset odds moves from the foot of the filters sheet (028) to the foot of
 this list, where the odds it clears are on screen. It still asks first.
