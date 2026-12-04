@@ -111,6 +111,13 @@ class PlaceActions extends ConsumerWidget {
               child: AnimatedSwitcher(
                 duration: still ? Duration.zero : AppMotion.medium,
                 switchInCurve: AppMotion.enter,
+                // The default layout loosens the width, so a short label
+                // would shrink the button instead of filling its space.
+                layoutBuilder: (Widget? current, List<Widget> previous) =>
+                    Stack(
+                      fit: StackFit.passthrough,
+                      children: <Widget>[...previous, ?current],
+                    ),
                 child: eat,
               ),
             ),

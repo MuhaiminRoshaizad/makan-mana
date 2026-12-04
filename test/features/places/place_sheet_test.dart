@@ -531,6 +531,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.read(oddsProvider.notifier).lunchToday, kafe.id);
     expect(find.text('Going'), findsOneWidget);
+    // Alone in its row, a short label still spans it.
+    expect(
+      button(tester, 'Going').left,
+      button(tester, 'Open Google Maps').left,
+    );
+    expect(button(tester, 'Going').right, button(tester, 'See on map').right);
     // Nothing to skip once you are going.
     expect(find.text('Skip'), findsNothing);
     expect(
