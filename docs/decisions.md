@@ -735,7 +735,17 @@ the Map tab the camera flies in on the place while the card drops to its
 smallest height. The card keeps its three heights (025), and the wheel's
 wedges stay the same size (028).
 
+The odds are shown, where 028 kept them hidden. A round chart button at the
+Spin tab's top right, opposite Filters, opens Today's odds: every place on
+the wheel, most likely first, with its chance as a percentage and as 1 in
+N, a bar against the likeliest place, and a chip for each thing that moved
+it, such as Favourite, Good, Lunch here 2 days ago, Skipped today or Won
+today, each with an arrow up or down. A skip is named for two weeks, after
+which it lowers the odds by under a tenth. Each row has a square in its
+wedge's colour, to find it on the wheel.
+
 ### Consequences
 
 `PlaceActions` no longer takes a See on map action; `PlaceSummary` does,
-for the distance.
+for the distance. `reasonsFor` in the odds domain turns a place's record
+into the chips.

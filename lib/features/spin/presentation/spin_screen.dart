@@ -14,6 +14,7 @@ import '../../location/domain/location_repository.dart';
 import '../../location/presentation/location_message.dart';
 import '../../location/presentation/location_providers.dart';
 import '../../odds/presentation/odds_providers.dart';
+import '../../odds/presentation/odds_sheet.dart';
 import '../../places/domain/place.dart';
 import '../../places/domain/place_filters.dart';
 import '../../places/presentation/filters_button.dart';
@@ -161,11 +162,25 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
         : demoMode
         ? 'Dataran Merdeka'
         : 'you';
-    final Widget title = Align(
-      alignment: Alignment.topLeft,
-      child: FiltersButton(
-        label: 'Within ${formatDistance(filters.maxDistanceMetres)} of $around',
-      ),
+    // The odds button shows once there are places on the wheel to rank.
+    final bool ranked = chosen && (places.value?.isNotEmpty ?? false);
+    final Widget title = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Expanded(
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: FiltersButton(
+              label:
+                  'Within ${formatDistance(filters.maxDistanceMetres)} of $around',
+            ),
+          ),
+        ),
+        if (ranked) ...<Widget>[
+          const SizedBox(width: AppSpacing.sm),
+          const OddsButton(),
+        ],
+      ],
     );
     if (!chosen && places is AsyncData<List<Place>>) {
       // Until the filters are chosen the wheel waits, empty.

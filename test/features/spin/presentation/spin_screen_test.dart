@@ -19,6 +19,7 @@ import 'package:makan_mana/features/places/domain/place_name.dart';
 import 'package:makan_mana/features/places/domain/places_repository.dart';
 import 'package:makan_mana/features/places/presentation/place_sheet.dart';
 import 'package:makan_mana/features/places/presentation/places_providers.dart';
+import 'package:makan_mana/features/places/presentation/filters_button.dart';
 import 'package:makan_mana/features/spin/presentation/spin_screen.dart';
 import 'package:makan_mana/features/spin/presentation/spin_wheel.dart';
 import 'package:makan_mana/features/spin/presentation/wheel_readout.dart';
@@ -188,6 +189,24 @@ void main() {
       wheel.names.where((String n) => find.text(n).evaluate().isNotEmpty),
       hasLength(1),
     );
+  });
+
+  testWidgets("the odds button sits at the top right, level with Filters, "
+      "and opens today's odds for the places on the wheel", (
+    WidgetTester tester,
+  ) async {
+    await show(tester);
+    await loaded(tester);
+    final Rect odds = tester.getRect(find.byTooltip("Today's odds"));
+    final Rect filters = tester.getRect(find.byType(FiltersButton));
+    expect(odds.size, const Size(48, 48));
+    expect(odds.top, filters.top);
+    expect(odds.left, greaterThan(filters.right));
+    expect(odds.right, greaterThan(412 - 48));
+    await tester.tap(find.byTooltip("Today's odds"));
+    await tester.pumpAndSettle();
+    expect(find.text("Today's odds"), findsOneWidget);
+    expect(find.textContaining('1 in 15'), findsWidgets);
   });
 
   testWidgets('when nothing passes the filters, it says so and how to fix '
