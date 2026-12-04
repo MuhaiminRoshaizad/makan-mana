@@ -12,6 +12,7 @@ import '../../../core/widgets/nav_cover.dart';
 import '../../../core/widgets/tab_back.dart';
 import '../../odds/presentation/been_here.dart';
 import '../../odds/presentation/favourite_button.dart';
+import '../../odds/presentation/place_chance.dart';
 import '../domain/place.dart';
 import 'place_sheet.dart';
 import '../domain/place_name.dart';
@@ -498,7 +499,23 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
                                           CrossAxisAlignment.stretch,
                                       children: <Widget>[
                                         const SizedBox(height: AppSpacing.md),
-                                        PlaceHours(place: place),
+                                        // The hours at the left, the odds
+                                        // at the right; with large text the
+                                        // odds wrap below.
+                                        Wrap(
+                                          alignment: WrapAlignment.spaceBetween,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          spacing: AppSpacing.sm,
+                                          runSpacing: AppSpacing.xs,
+                                          children: <Widget>[
+                                            PlaceHours(place: place),
+                                            PlaceChance(
+                                              place: place,
+                                              won: widget.won,
+                                            ),
+                                          ],
+                                        ),
                                         const SizedBox(height: AppSpacing.lg),
                                         PlaceActions(
                                           place: place,

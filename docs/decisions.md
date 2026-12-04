@@ -744,6 +744,12 @@ today, each with an arrow up or down. A skip is named for two weeks, after
 which it lowers the odds by under a tenth. Each row has a square in its
 wedge's colour, to find it on the wheel.
 
+The card shows the place's chance on the row with its hours, at the right
+end, as "1 in 24 today", and a tap opens the list on that place. A win
+halves the odds at once, so a winner's card says the chance it won at,
+"Won at 1 in 12". A place that is not on the wheel shows no chance. With
+large text the chance wraps below the hours.
+
 ### Consequences
 
 `PlaceActions` no longer takes a See on map action; `PlaceSummary` does,

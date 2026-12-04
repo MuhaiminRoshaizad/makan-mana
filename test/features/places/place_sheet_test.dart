@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:makan_mana/core/clock/clock.dart';
@@ -51,6 +52,26 @@ Rect button(WidgetTester tester, String label) => tester.getRect(
 );
 
 void main() {
+  // The app's own font, so a row is as wide here as on the phone; the
+  // test font's square glyphs run far wider.
+  setUpAll(() async {
+    final FontLoader font = FontLoader('PlusJakartaSans');
+    for (final String w in <String>[
+      'Regular',
+      'Medium',
+      'SemiBold',
+      'Bold',
+      'ExtraBold',
+    ]) {
+      font.addFont(
+        rootBundle.load(
+          'assets/fonts/plus_jakarta_sans/PlusJakartaSans-$w.ttf',
+        ),
+      );
+    }
+    await font.load();
+  });
+
   late List<Uri> opened;
   late bool canOpen;
   late int skipped;
@@ -64,6 +85,7 @@ void main() {
     bool won = true,
     VoidCallback? onSeeOnMap,
     List<Place> nearby = const <Place>[],
+    List<Place>? wheel,
     LunchReminder? reminder,
   }) async {
     opened = <Uri>[];
@@ -87,6 +109,10 @@ void main() {
             return canOpen;
           }),
           nearbyPlacesProvider.overrideWith((_) async => nearby),
+          if (wheel != null)
+            wheelPlacesProvider.overrideWithValue(
+              AsyncData<List<Place>>(wheel),
+            ),
           // Already offered and turned down, unless a test says otherwise.
           lunchReminderProvider.overrideWithValue(
             reminder ?? (MemoryLunchReminder()..offered = true),
@@ -271,6 +297,16 @@ void main() {
     );
   });
 
+  const Place other = Place(
+    id: 'ChIJ-other',
+    name: 'Nasi Kandar Lama',
+    rating: 4.1,
+    reviewCount: 900,
+    latitude: 0,
+    longitude: 0,
+    distanceMetres: 700,
+    openNow: true,
+  );
   const List<(int, int)> lunchToNight = <(int, int)>[(660, 1290)];
   final Place kafe = Place(
     id: 'ChIJ-kafe',
@@ -301,6 +337,80 @@ void main() {
   ) async {
     await show(tester, place: kafe);
     expect(find.text('Open until 21:30'), findsOneWidget);
+  });
+
+  testWidgets("a place on the wheel shows today's chance on the hours' row, "
+      'at its right end', (WidgetTester tester) async {
+    await show(
+      tester,
+      place: kafe,
+      won: false,
+      full: false,
+      wheel: <Place>[mamak, kafe, other],
+    );
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    final Rect hours = tester.getRect(find.text('Open until 21:30'));
+    final Rect chance = tester.getRect(find.text('1 in 3 today'));
+    expect(chance.center.dy, moreOrLessEquals(hours.center.dy, epsilon: 1));
+    final Rect figures = tester.getRect(
+      find.ancestor(of: find.text('Rating'), matching: find.byType(Row)).last,
+    );
+    expect(
+      tester.getRect(find.bySemanticsLabel(RegExp('1 in 3 today'))).right,
+      moreOrLessEquals(figures.right, epsilon: 1),
+    );
+  });
+
+  testWidgets('a winner shows the chance it won at, though the win has '
+      'since halved it', (WidgetTester tester) async {
+    await show(
+      tester,
+      place: kafe,
+      full: false,
+      wheel: <Place>[mamak, kafe, other],
+    );
+    final ProviderContainer c = ProviderScope.containerOf(
+      tester.element(find.byType(PlaceCardHost)),
+    );
+    c.read(oddsProvider.notifier).won(kafe.id);
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    expect(find.text('Won at 1 in 3'), findsOneWidget);
+  });
+
+  testWidgets('a place not on the wheel shows no chance', (
+    WidgetTester tester,
+  ) async {
+    await show(
+      tester,
+      place: kafe,
+      won: false,
+      full: false,
+      wheel: <Place>[mamak, other],
+    );
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(' today'), findsNothing);
+    expect(find.text('Open until 21:30'), findsOneWidget);
+  });
+
+  testWidgets("tapping the chance opens today's odds on this place", (
+    WidgetTester tester,
+  ) async {
+    await show(
+      tester,
+      place: kafe,
+      won: false,
+      full: false,
+      wheel: <Place>[mamak, kafe, other],
+    );
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1 in 3 today'));
+    await tester.pumpAndSettle();
+    expect(find.text("Today's odds"), findsOneWidget);
+    expect(find.text('33%'), findsNWidgets(3));
   });
 
   testWidgets('on its day off it says when it opens next', (
@@ -758,6 +868,7 @@ void main() {
       full: false,
       scaler: const _DampedScaler(),
       onSeeOnMap: () {},
+      wheel: <Place>[mamak, kafe],
     );
     await tester.tap(find.text('Rating'));
     await tester.pumpAndSettle();

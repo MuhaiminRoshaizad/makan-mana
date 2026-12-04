@@ -270,6 +270,7 @@ class PlaceHours extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final DateTime now = ref.read(clockProvider)();
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         const Icon(CupertinoIcons.clock, size: 17, color: AppColors.muted),
         const SizedBox(width: AppSpacing.sm),
