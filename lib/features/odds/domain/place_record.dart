@@ -4,6 +4,7 @@ class PlaceRecord {
   const PlaceRecord({
     this.wins = const <DateTime>[],
     this.skips = const <DateTime>[],
+    this.favourite = false,
   });
 
   /// The days the place won a spin, once for each win.
@@ -12,13 +13,23 @@ class PlaceRecord {
   /// The days it was skipped as a spin's winner, once for each skip.
   final List<DateTime> skips;
 
+  /// Hearted on its card: its odds double until the heart comes off.
+  final bool favourite;
+
   /// Skips older than this no longer change the odds enough to keep.
   static const int skipKeptDays = 60;
 
-  bool get isEmpty => wins.isEmpty && skips.isEmpty;
+  bool get isEmpty => wins.isEmpty && skips.isEmpty && !favourite;
 
-  PlaceRecord copyWith({List<DateTime>? wins, List<DateTime>? skips}) =>
-      PlaceRecord(wins: wins ?? this.wins, skips: skips ?? this.skips);
+  PlaceRecord copyWith({
+    List<DateTime>? wins,
+    List<DateTime>? skips,
+    bool? favourite,
+  }) => PlaceRecord(
+    wins: wins ?? this.wins,
+    skips: skips ?? this.skips,
+    favourite: favourite ?? this.favourite,
+  );
 
   /// The record with nothing older than [today] that no longer counts.
   PlaceRecord prunedTo(DateTime today) => copyWith(

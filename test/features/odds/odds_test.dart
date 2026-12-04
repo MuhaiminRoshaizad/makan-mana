@@ -46,6 +46,15 @@ void main() {
     expect(weightOf(skipped, DateTime(2027, 1, 1, 12)), greaterThan(0.95));
   });
 
+  test('a favourite has twice the odds, capped at four', () {
+    expect(weightOf(const PlaceRecord(favourite: true), lunch), 2);
+    expect(
+      weightOf(PlaceRecord(favourite: true, skips: <DateTime>[today]), lunch),
+      closeTo(1.4, 1e-9),
+    );
+    expect(const PlaceRecord(favourite: true).isEmpty, isFalse);
+  });
+
   test('no number of skips takes a place below a fifth', () {
     final PlaceRecord r = PlaceRecord(
       skips: <DateTime>[for (int i = 0; i < 20; i++) today],
@@ -120,10 +129,12 @@ void main() {
       'kafe': PlaceRecord(
         wins: <DateTime>[today, today],
         skips: <DateTime>[DateTime(2026, 11, 30)],
+        favourite: true,
       ),
     };
     final Map<String, PlaceRecord> after = decodeRecords(encodeRecords(before));
     expect(after['kafe']!.wins, <DateTime>[today, today]);
     expect(after['kafe']!.skips, <DateTime>[DateTime(2026, 11, 30)]);
+    expect(after['kafe']!.favourite, isTrue);
   });
 }

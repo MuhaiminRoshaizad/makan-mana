@@ -7,7 +7,8 @@ import 'place_record.dart';
 double weightOf(PlaceRecord? record, DateTime now) {
   if (record == null) return 1;
   final DateTime today = dayOf(now);
-  double w = 1;
+  // A favourite is the strongest thing anyone says about a place.
+  double w = record.favourite ? 2 : 1;
   // "Not today" says little, so a skip lowers the odds by 30% and wears
   // off by half every week.
   for (final DateTime d in record.skips) {

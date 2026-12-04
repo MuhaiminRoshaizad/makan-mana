@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:makan_mana/core/clock/clock.dart';
 import 'package:makan_mana/core/theme/app_theme.dart';
 import 'package:makan_mana/core/widgets/tab_back.dart';
+import 'package:makan_mana/features/odds/presentation/odds_providers.dart';
+import 'package:makan_mana/features/places/domain/place_name.dart';
 import 'package:makan_mana/features/places/domain/opening_hours.dart';
 import 'package:makan_mana/features/places/domain/place.dart';
 import 'package:makan_mana/features/places/domain/review.dart';
@@ -178,6 +180,38 @@ void main() {
     expect(find.text("Couldn't open Google Maps"), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('the heart makes the place a favourite, and takes it off', (
+    WidgetTester tester,
+  ) async {
+    await show(tester, full: false);
+    final ProviderContainer c = ProviderScope.containerOf(
+      tester.element(find.byType(PlaceCardHost)),
+    );
+    Rect target(String tip) => tester.getRect(
+      find.ancestor(of: find.byTooltip(tip), matching: find.byType(IconButton)),
+    );
+    final Rect heart = target('Favourite');
+    final Rect close = target('Close');
+    expect(heart.right, lessThanOrEqualTo(close.left));
+    expect(heart.size, const Size(48, 48));
+    // The name stops short of both.
+    expect(
+      tester.getRect(find.text(mamak.shownName.title)).right,
+      lessThanOrEqualTo(heart.left),
+    );
+
+    await tester.tap(find.byTooltip('Favourite'));
+    await tester.pumpAndSettle();
+    expect(c.read(oddsProvider)[mamak.id]!.favourite, isTrue);
+    expect(
+      tester.getSemantics(find.byTooltip('Favourite')),
+      isSemantics(hasToggledState: true, isToggled: true, isButton: true),
+    );
+    await tester.tap(find.byTooltip('Favourite'));
+    await tester.pumpAndSettle();
+    expect(c.read(oddsProvider)[mamak.id]?.favourite ?? false, isFalse);
   });
 
   testWidgets('Skip asks for another spin', (WidgetTester tester) async {

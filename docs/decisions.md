@@ -653,6 +653,10 @@ an eighth. Games use the same idea so luck does not come in streaks, as
 Dota 2's pseudo-random distribution lowers a chance after it fires, and
 Spotify's Fewer Repeats shuffle does the same for songs.
 
+A heart beside Close on every place's card makes it a favourite, which
+doubles its weight until the heart comes off. The heart is ink like
+everything else (013), outlined or filled.
+
 Skip takes the place of Spin again on a winner's card (025, 027). It
 lowers the place's weight by 30%, an effect that halves each week, and
 spins again without it. It is a small cut because "not today" says little

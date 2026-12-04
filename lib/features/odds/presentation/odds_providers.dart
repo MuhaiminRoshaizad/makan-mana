@@ -51,6 +51,10 @@ class OddsNotifier extends Notifier<Map<String, PlaceRecord>> {
     (PlaceRecord r) => r.copyWith(skips: <DateTime>[...r.skips, dayOf(_now)]),
   );
 
+  /// Hearts [id], or takes the heart off.
+  void toggleFavourite(String id) =>
+      _update(id, (PlaceRecord r) => r.copyWith(favourite: !r.favourite));
+
   /// The odds of each of [places], in order.
   List<double> weightsFor(List<Place> places) {
     final DateTime now = _now;

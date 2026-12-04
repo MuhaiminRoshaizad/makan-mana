@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/nav_cover.dart';
 import '../../../core/widgets/tab_back.dart';
+import '../../odds/presentation/favourite_button.dart';
 import '../domain/place.dart';
 import 'place_sheet.dart';
 import '../domain/place_name.dart';
@@ -470,8 +471,9 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
                                       place: place,
                                       won: widget.won,
                                       compact: true,
-                                      // Room for Close at the top right.
-                                      nameEndGap: 40,
+                                      // Room for the heart and Close at
+                                      // the top right.
+                                      nameEndGap: 88,
                                     ),
                                   ),
                                   _Fade(
@@ -511,6 +513,11 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
                   ),
                 ),
               ],
+            ),
+            Positioned(
+              top: AppSpacing.md,
+              right: AppSpacing.xs + 48,
+              child: FavouriteButton(placeId: place.id),
             ),
             Positioned(
               top: AppSpacing.md,
