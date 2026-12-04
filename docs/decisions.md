@@ -663,6 +663,18 @@ spins again without it. It is a small cut because "not today" says little
 about the place. No weight goes below 0.2 or above 4
 before today's wins are counted, so no place drops out and none takes over.
 
+Opening Google Maps does not show that anyone went, so lunch is said with
+one tap. A winner's card has Skip and We're going side by side, and any
+other place's card has We're eating here. One place a day counts: marking
+a second one reads Eat here instead, names the first, and lets the first go
+as if it had never been chosen. Tapping Going again takes the mark back.
+Open Google Maps and See on map share the row below. Lunch at a place cuts
+its weight to a third that day, climbing back to full over a week, since
+people want something else right after a meal and want it again as days
+pass (Kapoor, Subbian, Srivastava and Schrater, "Just in Time
+Recommendations: Modeling the Dynamics of Boredom in Activity Streams",
+WSDM 2015). It can still win any day.
+
 ### Consequences
 
 `oddsProvider` holds what the app remembers about each place, by Google

@@ -55,6 +55,32 @@ void main() {
     expect(const PlaceRecord(favourite: true).isEmpty, isFalse);
   });
 
+  test('after lunch at a place its odds drop to a third, back in a week', () {
+    final PlaceRecord ate = PlaceRecord(visits: <DateTime>[today]);
+    expect(weightOf(ate, lunch), closeTo(1 / 3, 1e-9));
+    expect(
+      weightOf(ate, DateTime(2026, 12, 7, 12)),
+      closeTo(1 / 3 + 2 / 3 * 3 / 7, 1e-9),
+    );
+    expect(weightOf(ate, DateTime(2026, 12, 11, 12)), 1);
+  });
+
+  test('only one place a day is lunch; marking another lets the first go', () {
+    final ProviderContainer c = ProviderContainer(
+      overrides: [clockProvider.overrideWithValue(() => lunch)],
+    );
+    addTearDown(c.dispose);
+    final OddsNotifier odds = c.read(oddsProvider.notifier);
+    odds.eatHere('a');
+    expect(odds.lunchToday, 'a');
+    odds.eatHere('b');
+    expect(odds.lunchToday, 'b');
+    expect(c.read(oddsProvider)['a']!.visits, isEmpty);
+    expect(c.read(oddsProvider)['b']!.visits, <DateTime>[today]);
+    odds.notEatingHere('b');
+    expect(odds.lunchToday, isNull);
+  });
+
   test('no number of skips takes a place below a fifth', () {
     final PlaceRecord r = PlaceRecord(
       skips: <DateTime>[for (int i = 0; i < 20; i++) today],
@@ -130,11 +156,13 @@ void main() {
         wins: <DateTime>[today, today],
         skips: <DateTime>[DateTime(2026, 11, 30)],
         favourite: true,
+        visits: <DateTime>[DateTime(2026, 11, 28)],
       ),
     };
     final Map<String, PlaceRecord> after = decodeRecords(encodeRecords(before));
     expect(after['kafe']!.wins, <DateTime>[today, today]);
     expect(after['kafe']!.skips, <DateTime>[DateTime(2026, 11, 30)]);
     expect(after['kafe']!.favourite, isTrue);
+    expect(after['kafe']!.visits, <DateTime>[DateTime(2026, 11, 28)]);
   });
 }

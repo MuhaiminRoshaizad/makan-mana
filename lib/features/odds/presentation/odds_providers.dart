@@ -55,6 +55,35 @@ class OddsNotifier extends Notifier<Map<String, PlaceRecord>> {
   void toggleFavourite(String id) =>
       _update(id, (PlaceRecord r) => r.copyWith(favourite: !r.favourite));
 
+  /// The place where lunch is today, by Google id, if it has been chosen.
+  String? get lunchToday => lunchTodayIn(state, dayOf(_now));
+
+  /// Lunch today is at [id]. Only one place a day counts, so a place
+  /// marked earlier today is let go, as if it had never been chosen.
+  void eatHere(String id) {
+    final DateTime today = dayOf(_now);
+    final String? before = lunchToday;
+    if (before == id) return;
+    if (before != null) _dropVisit(before, today);
+    _update(
+      id,
+      (PlaceRecord r) => r.copyWith(visits: <DateTime>[...r.visits, today]),
+    );
+  }
+
+  /// Lunch today is not at [id] after all.
+  void notEatingHere(String id) => _dropVisit(id, dayOf(_now));
+
+  void _dropVisit(String id, DateTime day) => _update(
+    id,
+    (PlaceRecord r) => r.copyWith(
+      visits: <DateTime>[
+        for (final DateTime d in r.visits)
+          if (d != day) d,
+      ],
+    ),
+  );
+
   /// The odds of each of [places], in order.
   List<double> weightsFor(List<Place> places) {
     final DateTime now = _now;
@@ -72,4 +101,14 @@ class OddsNotifier extends Notifier<Map<String, PlaceRecord>> {
         : places;
     return from[pickByWeight(weightsFor(from), random)];
   }
+}
+
+/// The place in [records] where lunch is on [today], if any.
+String? lunchTodayIn(Map<String, PlaceRecord> records, DateTime today) {
+  for (final MapEntry<String, PlaceRecord> e in records.entries) {
+    if (e.value.visits.isNotEmpty && e.value.visits.last == today) {
+      return e.key;
+    }
+  }
+  return null;
 }

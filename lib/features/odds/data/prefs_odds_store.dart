@@ -45,6 +45,7 @@ Map<String, Object?> encodeRecords(Map<String, PlaceRecord> records) =>
           'wins': <String>[for (final DateTime d in e.value.wins) _date(d)],
           'skips': <String>[for (final DateTime d in e.value.skips) _date(d)],
           if (e.value.favourite) 'favourite': true,
+          'visits': <String>[for (final DateTime d in e.value.visits) _date(d)],
         },
     };
 
@@ -60,6 +61,7 @@ Map<String, PlaceRecord> decodeRecords(Map<String, dynamic> j) {
           wins: dates(r, 'wins'),
           skips: dates(r, 'skips'),
           favourite: r['favourite'] == true,
+          visits: dates(r, 'visits'),
         ),
   };
 }

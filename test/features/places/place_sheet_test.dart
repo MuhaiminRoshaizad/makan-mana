@@ -12,6 +12,7 @@ import 'package:makan_mana/features/places/domain/place.dart';
 import 'package:makan_mana/features/places/domain/review.dart';
 import 'package:makan_mana/features/places/presentation/maps_link.dart';
 import 'package:makan_mana/features/places/presentation/place_card.dart';
+import 'package:makan_mana/features/places/presentation/places_providers.dart';
 
 const Place mamak = Place(
   id: 'ChIJ-mamak',
@@ -37,6 +38,16 @@ class _DampedScaler extends TextScaler {
   double get textScaleFactor => 2;
 }
 
+/// The button labelled [label].
+Rect button(WidgetTester tester, String label) => tester.getRect(
+  find
+      .ancestor(
+        of: find.text(label),
+        matching: find.byWidgetPredicate((Widget w) => w is ButtonStyleButton),
+      )
+      .first,
+);
+
 void main() {
   late List<Uri> opened;
   late bool canOpen;
@@ -48,7 +59,9 @@ void main() {
     DateTime? now,
     TextScaler scaler = TextScaler.noScaling,
     bool full = true,
+    bool won = true,
     VoidCallback? onSeeOnMap,
+    List<Place> nearby = const <Place>[],
   }) async {
     opened = <Uri>[];
     canOpen = true;
@@ -70,6 +83,7 @@ void main() {
             opened.add(uri);
             return canOpen;
           }),
+          nearbyPlacesProvider.overrideWith((_) async => nearby),
         ],
         child: MaterialApp(
           theme: buildAppTheme(),
@@ -83,7 +97,7 @@ void main() {
                 Positioned.fill(
                   child: PlaceCardHost(
                     place: place,
-                    won: true,
+                    won: won,
                     onClose: () {},
                     onSeeOnMap: onSeeOnMap,
                     onSkip: () => skipped++,
@@ -454,65 +468,103 @@ void main() {
   testWidgets('the card opens small, its hours and buttons hidden and out of '
       'reach; a tap brings them in', (WidgetTester tester) async {
     await show(tester, place: kafe, full: false, onSeeOnMap: () {});
-    for (final String t in <String>[
+    const List<String> buttons = <String>[
       'Open until 21:30',
+      'Skip',
+      "We're going",
       'Open Google Maps',
       'See on map',
-      'Skip',
-    ]) {
+    ];
+    for (final String t in buttons) {
       expect(find.text(t).hitTestable(), findsNothing, reason: t);
     }
     expect(find.bySemanticsLabel('Skip'), findsNothing);
     await tester.tap(find.text('Rating'));
     await tester.pumpAndSettle();
-    for (final String t in <String>[
-      'Open until 21:30',
-      'Open Google Maps',
-      'See on map',
-      'Skip',
-    ]) {
+    for (final String t in buttons) {
       expect(find.text(t).hitTestable(), findsOneWidget, reason: t);
     }
-    // Side by side, the two buttons share a row and a height.
-    final Rect maps = tester.getRect(
-      find.ancestor(
-        of: find.text('Open Google Maps'),
-        matching: find.byType(FilledButton),
-      ),
-    );
-    final Rect map = tester.getRect(
-      find.ancestor(
-        of: find.text('See on map'),
-        matching: find.byType(OutlinedButton),
-      ),
-    );
-    expect(map.top, maps.top);
-    expect(map.height, maps.height);
-    expect(map.left, greaterThan(maps.right));
+    // Two rows of two: where lunch is, then the ways out. Each pair shares
+    // a row and a height.
+    final Rect skip = button(tester, 'Skip');
+    final Rect going = button(tester, "We're going");
+    final Rect maps = button(tester, 'Open Google Maps');
+    final Rect map = button(tester, 'See on map');
+    for (final (Rect a, Rect b) in <(Rect, Rect)>[(skip, going), (maps, map)]) {
+      expect(b.top, a.top);
+      expect(b.height, a.height);
+      expect(b.left, greaterThan(a.right));
+    }
+    expect(maps.top, greaterThan(going.bottom));
   });
 
-  testWidgets('without See on map, Skip sits beside Open Google Maps, '
-      'the same pair as on the wheel', (WidgetTester tester) async {
+  testWidgets('without See on map, Open Google Maps takes its row alone', (
+    WidgetTester tester,
+  ) async {
     await show(tester, place: kafe, full: false);
     await tester.tap(find.text('Rating'));
     await tester.pumpAndSettle();
-    final Rect maps = tester.getRect(
-      find.ancestor(
-        of: find.text('Open Google Maps'),
-        matching: find.byType(FilledButton),
-      ),
-    );
-    final Rect again = tester.getRect(
-      find.ancestor(
-        of: find.text('Skip'),
-        matching: find.byType(OutlinedButton),
-      ),
-    );
-    expect(again.top, maps.top);
-    expect(again.height, maps.height);
-    expect(again.left, greaterThan(maps.right));
+    final Rect maps = button(tester, 'Open Google Maps');
+    final Rect going = button(tester, "We're going");
+    expect(maps.left, button(tester, 'Skip').left);
+    expect(maps.right, going.right);
     await tester.tap(find.text('Skip'));
     expect(skipped, 1);
+  });
+
+  testWidgets("We're going makes this today's lunch; tapping Going takes it "
+      'back', (WidgetTester tester) async {
+    await show(tester, place: kafe, full: false, onSeeOnMap: () {});
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    final ProviderContainer c = ProviderScope.containerOf(
+      tester.element(find.byType(PlaceCardHost)),
+    );
+    await tester.tap(find.text("We're going"));
+    await tester.pumpAndSettle();
+    expect(c.read(oddsProvider.notifier).lunchToday, kafe.id);
+    expect(find.text('Going'), findsOneWidget);
+    // Nothing to skip once you are going.
+    expect(find.text('Skip'), findsNothing);
+    expect(
+      tester.getSemantics(find.text('Going')),
+      isSemantics(isToggled: true, hasToggledState: true, isButton: true),
+    );
+    await tester.tap(find.text('Going'));
+    await tester.pumpAndSettle();
+    expect(c.read(oddsProvider.notifier).lunchToday, isNull);
+    expect(find.text("We're going"), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
+  });
+
+  testWidgets("any place's card can be today's lunch, moving it from "
+      'another place', (WidgetTester tester) async {
+    await show(
+      tester,
+      place: kafe,
+      won: false,
+      full: false,
+      nearby: <Place>[mamak, kafe],
+    );
+    await tester.tap(find.text('Rating'));
+    await tester.pumpAndSettle();
+    final ProviderContainer c = ProviderScope.containerOf(
+      tester.element(find.byType(PlaceCardHost)),
+    );
+    expect(find.text('Skip'), findsNothing);
+    c.read(oddsProvider.notifier).eatHere(mamak.id);
+    await tester.pumpAndSettle();
+    expect(
+      find.text("Today's lunch is ${mamak.shownName.title} for now"),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Eat here instead'));
+    await tester.pumpAndSettle();
+    expect(c.read(oddsProvider.notifier).lunchToday, kafe.id);
+    // The first place is let go, as if never chosen.
+    expect(c.read(oddsProvider)[mamak.id]!.visits, isEmpty);
+    expect(find.text('Eating here today'), findsOneWidget);
+    expect(find.textContaining("Today's lunch is"), findsNothing);
   });
 
   double creditShown(WidgetTester tester) => tester

@@ -14,6 +14,14 @@ double weightOf(PlaceRecord? record, DateTime now) {
   for (final DateTime d in record.skips) {
     w *= 1 - 0.3 * math.pow(0.5, daysBetween(d, today) / 7);
   }
+  // Right after a meal there people want something else, and want it again
+  // as days pass: a third of the odds that day, back to full in a week.
+  if (record.visits.isNotEmpty) {
+    final int age = daysBetween(record.visits.last, today);
+    if (age >= 0 && age < visitRecoveryDays) {
+      w *= 1 / 3 + 2 / 3 * age / visitRecoveryDays;
+    }
+  }
   // No place drops out, and none takes over the wheel.
   w = w.clamp(minWeight, maxWeight);
   // Each win today halves the odds until midnight, so a run of spins at
@@ -21,6 +29,9 @@ double weightOf(PlaceRecord? record, DateTime now) {
   final int winsToday = record.wins.where((DateTime d) => d == today).length;
   return w * math.pow(0.5, winsToday);
 }
+
+/// How many days a place's odds take to recover after lunch there.
+const int visitRecoveryDays = 7;
 
 /// The bounds on a place's weight, before today's wins.
 const double minWeight = 0.2;

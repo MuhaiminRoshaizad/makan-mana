@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/clock/clock.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../../odds/domain/place_record.dart';
+import '../../odds/presentation/odds_providers.dart';
 import '../domain/place.dart';
 import '../domain/place_name.dart';
 import '../domain/review.dart';
@@ -12,18 +14,23 @@ import 'hours_text.dart';
 import 'maps_link.dart';
 import 'places_providers.dart';
 
-/// The ways onward from a place: Google Maps first, with the way to stay
-/// in the app beside it. That is See on map where given, with Skip as a
-/// link under the pair; otherwise Skip itself.
+/// The ways onward from a place, in two rows (docs/decisions.md 028).
+/// The first says where lunch is: a winner's Skip and We're going, or any
+/// other place's We're eating here. The second leads out: Open Google Maps,
+/// with See on map beside it where given.
 class PlaceActions extends ConsumerWidget {
   const PlaceActions({
     super.key,
     required this.place,
+    this.won = false,
     this.onSeeOnMap,
     this.onSkip,
   });
 
   final Place place;
+
+  /// A spin's winner, which says We're going and can be skipped.
+  final bool won;
 
   /// Shows the place alone on the map; null leaves the button out.
   final VoidCallback? onSeeOnMap;
@@ -34,59 +41,119 @@ class PlaceActions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final String? lunch = ref.watch(
+      oddsProvider.select(
+        (Map<String, PlaceRecord> m) =>
+            lunchTodayIn(m, dayOf(ref.read(clockProvider)())),
+      ),
+    );
+    final OddsNotifier odds = ref.read(oddsProvider.notifier);
+    final bool here = lunch == place.id;
+    final VoidCallback? skip = here || !won ? null : onSkip;
     final VoidCallback? seeOnMap = onSeeOnMap;
-    final VoidCallback? skip = onSkip;
-    final (String, VoidCallback)? beside = seeOnMap != null
-        ? ('See on map', seeOnMap)
-        : skip != null
-        ? ('Skip', skip)
-        : null;
-    final Widget maps = FilledButton(
+
+    final Widget eat = here
+        ? OutlinedButton.icon(
+            key: const ValueKey<String>('here'),
+            onPressed: () => odds.notEatingHere(place.id),
+            style: _halfWidth,
+            icon: const Icon(CupertinoIcons.checkmark_alt, size: 20),
+            label: Text(
+              won ? 'Going' : 'Eating here today',
+              textAlign: TextAlign.center,
+            ),
+          )
+        : FilledButton(
+            key: const ValueKey<String>('eat'),
+            onPressed: () => odds.eatHere(place.id),
+            style: _halfWidth,
+            child: Text(
+              won
+                  ? "We're going"
+                  : lunch == null
+                  ? "We're eating here"
+                  : 'Eat here instead',
+              textAlign: TextAlign.center,
+            ),
+          );
+    final String? elsewhere = lunch == null || here
+        ? null
+        : ref
+              .watch(nearbyPlacesProvider)
+              .value
+              ?.where((Place p) => p.id == lunch)
+              .firstOrNull
+              ?.shownName
+              .title;
+    final Widget maps = OutlinedButton(
       onPressed: () => openInMaps(context, ref, place),
-      style: beside == null ? null : _halfWidth,
+      style: _halfWidth,
       child: const Text('Open Google Maps', textAlign: TextAlign.center),
     );
+    final bool still = MediaQuery.disableAnimationsOf(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        if (beside case (final String label, final VoidCallback onPressed))
-          // Side by side to keep the card short. With large text a label
-          // wraps onto a second line, and both buttons grow with it.
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Expanded(child: maps),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: onPressed,
-                    style: _halfWidth,
-                    child: Text(label, textAlign: TextAlign.center),
-                  ),
+        _pair(
+          skip == null
+              ? null
+              : OutlinedButton(
+                  onPressed: skip,
+                  style: _halfWidth,
+                  child: const Text('Skip', textAlign: TextAlign.center),
                 ),
-              ],
-            ),
-          )
-        else
-          maps,
-        if (seeOnMap != null && skip != null) ...<Widget>[
-          const SizedBox(height: AppSpacing.sm),
-          TextButton(
-            onPressed: skip,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(48, 48),
-              textStyle: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                decoration: TextDecoration.underline,
+          // One control, on once lunch here is marked; tapping it then
+          // takes the mark back.
+          MergeSemantics(
+            child: Semantics(
+              toggled: here,
+              child: AnimatedSwitcher(
+                duration: still ? Duration.zero : AppMotion.medium,
+                switchInCurve: AppMotion.enter,
+                child: eat,
               ),
             ),
-            child: const Text('Skip'),
           ),
-        ],
+        ),
+        if (elsewhere != null)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.xs),
+            child: Text(
+              "Today's lunch is $elsewhere for now",
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13, color: AppColors.muted),
+            ),
+          ),
+        const SizedBox(height: AppSpacing.sm),
+        _pair(
+          maps,
+          seeOnMap == null
+              ? null
+              : OutlinedButton(
+                  onPressed: seeOnMap,
+                  style: _halfWidth,
+                  child: const Text('See on map', textAlign: TextAlign.center),
+                ),
+        ),
       ],
+    );
+  }
+
+  /// Two buttons side by side, sharing a height, so the card stays short;
+  /// with large text a label wraps onto a second line and both grow. One
+  /// alone takes the whole row.
+  static Widget _pair(Widget? a, Widget? b) {
+    if (a == null || b == null) return (a ?? b)!;
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Expanded(child: a),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(child: b),
+        ],
+      ),
     );
   }
 

@@ -489,6 +489,7 @@ class _PlaceCardHostState extends ConsumerState<PlaceCardHost>
                                         const SizedBox(height: AppSpacing.lg),
                                         PlaceActions(
                                           place: place,
+                                          won: widget.won,
                                           onSeeOnMap: widget.onSeeOnMap,
                                           onSkip: widget.onSkip,
                                         ),
