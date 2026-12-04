@@ -43,6 +43,7 @@ Map<String, Object?> encodeFilters(PlaceFilters f) => <String, Object?>{
   'openNow': f.openNow,
   'kinds': <String>[for (final PlaceKind k in f.kinds) k.name],
   'places': f.maxPlaces,
+  'favouritesOnly': f.favouritesOnly,
 };
 
 PlaceFilters decodeFilters(Map<String, dynamic> j) {
@@ -57,5 +58,6 @@ PlaceFilters decodeFilters(Map<String, dynamic> j) {
     openNow: j['openNow'] as bool,
     kinds: kinds.isEmpty ? const <PlaceKind>{PlaceKind.kedaiMakan} : kinds,
     maxPlaces: (j['places'] as num?)?.toInt(),
+    favouritesOnly: j['favouritesOnly'] == true,
   );
 }

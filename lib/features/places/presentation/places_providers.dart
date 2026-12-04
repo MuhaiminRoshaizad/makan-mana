@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/misc.dart' show ProviderException;
 
 import '../../location/domain/location_repository.dart';
 import '../../location/presentation/location_providers.dart';
+import '../../odds/presentation/odds_providers.dart';
 import '../data/bundled_places_repository.dart';
 import '../data/demo_places_repository.dart';
 import '../domain/place.dart';
@@ -217,5 +218,8 @@ final FutureProvider<List<Place>> nearbyPlacesProvider =
 final Provider<AsyncValue<List<Place>>> wheelPlacesProvider =
     Provider<AsyncValue<List<Place>>>((Ref ref) {
       final PlaceFilters filters = ref.watch(filtersProvider);
-      return ref.watch(nearbyPlacesProvider).whenData(filters.pick);
+      final Set<String> favourites = ref.watch(favouritesProvider);
+      return ref
+          .watch(nearbyPlacesProvider)
+          .whenData((List<Place> all) => filters.pick(all, favourites));
     });

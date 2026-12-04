@@ -655,7 +655,10 @@ Spotify's Fewer Repeats shuffle does the same for songs.
 
 A heart beside Close on every place's card makes it a favourite, which
 doubles its weight until the heart comes off. The heart is ink like
-everything else (013), outlined or filled.
+everything else (013), outlined or filled. The filters sheet has a Favourites only
+switch, with the hearted places listed under it and a heart on each to
+take it off. A heart taken off there stays in the list until the sheet
+closes, so a slip can be undone.
 
 Skip takes the place of Spin again on a winner's card (025, 027). It
 lowers the place's weight by 30%, an effect that halves each week, and

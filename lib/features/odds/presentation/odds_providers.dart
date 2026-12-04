@@ -146,6 +146,22 @@ class OddsNotifier extends Notifier<Map<String, PlaceRecord>> {
   }
 }
 
+/// The ids of the hearted places. It changes only when a heart does, not
+/// on every win or skip, so the wheel's places are not rebuilt mid-spin.
+final Provider<Set<String>> favouritesProvider = Provider<Set<String>>((
+  Ref ref,
+) {
+  final String ids = ref.watch(
+    oddsProvider.select(
+      (Map<String, PlaceRecord> m) => (<String>[
+        for (final MapEntry<String, PlaceRecord> e in m.entries)
+          if (e.value.favourite) e.key,
+      ]..sort()).join(','),
+    ),
+  );
+  return ids.isEmpty ? const <String>{} : ids.split(',').toSet();
+});
+
 /// The place in [records] where lunch is on [today], if any.
 String? lunchTodayIn(Map<String, PlaceRecord> records, DateTime today) {
   for (final MapEntry<String, PlaceRecord> e in records.entries) {

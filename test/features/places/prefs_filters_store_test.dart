@@ -12,6 +12,7 @@ void main() {
       openNow: false,
       kinds: <PlaceKind>{PlaceKind.cafe, PlaceKind.fastFood},
       maxPlaces: () => null,
+      favouritesOnly: true,
     );
     expect(decodeFilters(encodeFilters(f)), f);
     expect(

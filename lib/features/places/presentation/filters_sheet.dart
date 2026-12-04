@@ -5,9 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_sheet.dart';
+import '../../odds/presentation/favourite_button.dart';
+import '../../odds/presentation/odds_providers.dart';
 import '../domain/place.dart';
 import '../domain/place_filters.dart';
 import '../domain/place_kind.dart';
+import '../domain/place_name.dart';
 import 'places_providers.dart';
 
 /// The distances offered, in metres, up to the 15 km the places list
@@ -61,12 +64,19 @@ class FiltersSheet extends ConsumerStatefulWidget {
 class _FiltersSheetState extends ConsumerState<FiltersSheet> {
   late PlaceFilters _draft = ref.read(filtersProvider);
 
+  /// The hearted places when the sheet opened. One unhearted here stays in
+  /// the list with an empty heart, so a slip can be tapped back.
+  late final Set<String> _listed = ref.read(favouritesProvider);
+
   void _set(PlaceFilters f) => setState(() => _draft = f);
 
   @override
   Widget build(BuildContext context) {
     final List<Place>? nearby = ref.watch(nearbyPlacesProvider).value;
-    final int? passing = nearby?.where(_draft.passes).length;
+    final Set<String> favourites = ref.watch(favouritesProvider);
+    final int? passing = nearby
+        ?.where((Place p) => _draft.passes(p, favourites))
+        .length;
     final int? max = _draft.maxPlaces;
     final int? matching = passing == null || max == null
         ? passing
@@ -193,6 +203,16 @@ class _FiltersSheetState extends ConsumerState<FiltersSheet> {
               ),
             ),
           ],
+          const SizedBox(height: AppSpacing.xxl),
+          _Favourites(
+            on: _draft.favouritesOnly,
+            onChanged: (bool on) => _set(_draft.copyWith(favouritesOnly: on)),
+            hearted: favourites,
+            places: <Place>[
+              for (final Place p in nearby ?? const <Place>[])
+                if (_listed.contains(p.id) || favourites.contains(p.id)) p,
+            ],
+          ),
           const SizedBox(height: AppSpacing.xxl),
           const _Label('Places on the wheel'),
           _Segments(
@@ -490,6 +510,92 @@ class _KindToggle extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The Favourites only switch, and the hearted places under it, each with
+/// its heart to take it off. Hearts change at once, as on a place's card;
+/// only the switch waits for Show. With nothing hearted the switch is off
+/// and says how to heart a place.
+class _Favourites extends StatelessWidget {
+  const _Favourites({
+    required this.on,
+    required this.onChanged,
+    required this.hearted,
+    required this.places,
+  });
+
+  final bool on;
+  final ValueChanged<bool> onChanged;
+  final Set<String> hearted;
+  final List<Place> places;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool can = on || hearted.isNotEmpty;
+    return Material(
+      color: AppColors.background,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadii.card),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          MergeSemantics(
+            child: ListTile(
+              minTileHeight: 56,
+              enabled: can,
+              title: const Text(
+                'Favourites only',
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink,
+                ),
+              ),
+              subtitle: can
+                  ? null
+                  : const Text(
+                      "Tap the heart on a place's card to add it here.",
+                      style: TextStyle(fontSize: 13, color: AppColors.muted),
+                    ),
+              trailing: CupertinoSwitch(
+                value: on,
+                activeTrackColor: AppColors.ink,
+                onChanged: can ? onChanged : null,
+              ),
+              onTap: can ? () => onChanged(!on) : null,
+            ),
+          ),
+          for (final Place p in places) ...<Widget>[
+            const Divider(height: 1, indent: AppSpacing.lg),
+            Padding(
+              padding: const EdgeInsets.only(left: AppSpacing.lg),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      p.shownName.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: hearted.contains(p.id)
+                            ? AppColors.ink
+                            : AppColors.muted,
+                      ),
+                    ),
+                  ),
+                  FavouriteButton(placeId: p.id),
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

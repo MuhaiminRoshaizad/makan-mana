@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:makan_mana/core/theme/app_theme.dart';
+import 'package:makan_mana/features/odds/presentation/odds_providers.dart';
 import 'package:makan_mana/features/places/data/demo_places_repository.dart';
 import 'package:makan_mana/features/places/domain/place.dart';
 import 'package:makan_mana/features/places/domain/places_repository.dart';
@@ -32,6 +33,17 @@ class _Count extends ConsumerWidget {
     return Text('on wheel: ${on?.length}');
   }
 }
+
+/// The switch on the row labelled [label].
+CupertinoSwitch switchOf(WidgetTester tester, String label) =>
+    tester.widget<CupertinoSwitch>(
+      find.descendant(
+        of: find.widgetWithText(ListTile, label),
+        matching: find.byType(CupertinoSwitch),
+      ),
+    );
+
+CupertinoSwitch openNow(WidgetTester tester) => switchOf(tester, 'Open now');
 
 void main() {
   Future<void> show(
@@ -180,19 +192,63 @@ void main() {
 
     await tester.tap(find.text('Open now'));
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<CupertinoSwitch>(find.byType(CupertinoSwitch)).value,
-      isFalse,
-    );
+    expect(openNow(tester).value, isFalse);
     expect(reset().onPressed, isNotNull);
 
     await tester.tap(find.text('Reset'));
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<CupertinoSwitch>(find.byType(CupertinoSwitch)).value,
-      isTrue,
-    );
+    expect(openNow(tester).value, isTrue);
     expect(find.text('Show 15 places'), findsOneWidget);
+  });
+
+  testWidgets('with nothing hearted, Favourites only is off and says how to '
+      'heart a place', (WidgetTester tester) async {
+    await show(tester);
+    await open(tester);
+    await tester.ensureVisible(find.text('Favourites only'));
+    expect(switchOf(tester, 'Favourites only').onChanged, isNull);
+    expect(
+      find.text("Tap the heart on a place's card to add it here."),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('Favourites only keeps the hearted places alone on the wheel; '
+      'a heart taken off in the list can go back on', (
+    WidgetTester tester,
+  ) async {
+    await show(tester);
+    final ProviderContainer c = ProviderScope.containerOf(
+      tester.element(find.byType(FiltersButton)),
+    );
+    final List<Place> on = c.read(wheelPlacesProvider).value!;
+    final OddsNotifier odds = c.read(oddsProvider.notifier);
+    odds.toggleFavourite(on[0].id);
+    odds.toggleFavourite(on[1].id);
+    await open(tester);
+    await tester.ensureVisible(find.text('Favourites only'));
+    await tester.tap(find.text('Favourites only'));
+    await tester.pumpAndSettle();
+    expect(switchOf(tester, 'Favourites only').value, isTrue);
+    expect(find.text('Show 2 places'), findsOneWidget);
+
+    // Off in the list: one place passes, and the row stays to undo it.
+    final Finder hearts = find.byTooltip('Favourite');
+    expect(hearts, findsNWidgets(2));
+    await tester.tap(hearts.first);
+    await tester.pumpAndSettle();
+    expect(c.read(favouritesProvider), hasLength(1));
+    expect(find.text('Show 1 place'), findsOneWidget);
+    expect(find.byTooltip('Favourite'), findsNWidgets(2));
+    await tester.tap(find.byTooltip('Favourite').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Show 2 places'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Show 2 places'));
+    await tester.tap(find.text('Show 2 places'));
+    await tester.pumpAndSettle();
+    expect(find.text('on wheel: 2'), findsOneWidget);
+    expect(find.bySemanticsLabel('Filters, 5 in use'), findsOneWidget);
   });
 
   testWidgets('with large system text the sheet fits and Show stays above '
@@ -232,7 +288,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Minimum rating'), findsOneWidget);
     expect(find.text('Open now'), findsNothing);
-    expect(find.byType(CupertinoSwitch), findsNothing);
+    expect(find.byType(CupertinoSwitch), findsOneWidget);
   });
 
   testWidgets('kinds of place toggle on and off, but the last one stays on', (
