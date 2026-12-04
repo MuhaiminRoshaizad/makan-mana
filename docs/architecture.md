@@ -12,7 +12,7 @@ and map tiles fetched from OpenFreeMap.
 | Navigation | `go_router` with a `StatefulShellRoute` for the two tabs |
 | Map        | `maplibre_gl` with OpenFreeMap's Liberty style |
 | Location   | `geolocator` |
-| Storage    | `shared_preferences` (`SharedPreferencesWithCache`) for the filters |
+| Storage    | `shared_preferences` (`SharedPreferencesWithCache`) for the filters and each place's odds |
 | Links      | `url_launcher` to open a place in Google Maps |
 
 ## Folder layout
@@ -34,6 +34,7 @@ lib/
     location/               where the phone is, and why it can't tell
     places/                 the Place model, filters, sources, place card and sheet
     map/                    the Map tab and its MapLibre view
+    odds/                   what the app remembers about each place, and its odds
     spin/                   the wheel's physics and the Spin tab
 ```
 
@@ -48,6 +49,7 @@ talks to a plugin or an asset directly.
 | `PlacesRepository`   | `BundledPlacesRepository`, `DemoPlacesRepository` | `--dart-define=MAKAN_MANA_PLACES` or `MAKAN_MANA_DEMO=true` |
 | `LocationRepository` | `GeolocatorLocationRepository` | always |
 | `FiltersStore`       | `PrefsFiltersStore`, `MemoryFiltersStore` | `main.dart` overrides with prefs; tests use memory |
+| `OddsStore`          | `PrefsOddsStore`, `MemoryOddsStore` | `main.dart` overrides with prefs; tests use memory |
 
 The places a screen shows are worked out by a chain of providers in
 `features/places/presentation/places_providers.dart`:
@@ -85,6 +87,7 @@ Other state:
 | `filtersChosenProvider` | Whether the filters were ever chosen; until then the wheel is empty and asks |
 | `aloneOnMapProvider`    | The one place the map shows on its own after See on map |
 | `backToWheelProvider`   | A card sent from the wheel going back to it, to spin again or not |
+| `oddsProvider`          | What the app remembers about each place, which sets its odds |
 | `mapStartProvider`      | Where a map with no location starts: the middle of the list |
 | `clockProvider`         | The time now, fixed in tests, for open and closed |
 | `routerProvider`        | The `GoRouter` |
@@ -119,7 +122,8 @@ the arrow that can push a slow wheel back into the previous wedge. Its
 constants scale with the number of places so every size turns about the same.
 `spin_wheel.dart` drives it from gestures and the Spin button, and
 `wheel_painter.dart` draws only the top of a large circle rising from behind
-the tab bar. `wheel_readout.dart` shows the place under the arrow above it.
+the tab bar. A spin asks `oddsProvider` for the place to land on, and
+`WheelPhysics.speedToLand` finds a throw that gets there. `wheel_readout.dart` shows the place under the arrow above it.
 
 The map lives in `features/map`. `places_map.dart` wraps `MapLibreMap`: it
 draws pins as GeoJSON symbols from images made in `pin_images.dart`, the

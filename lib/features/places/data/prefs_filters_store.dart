@@ -12,11 +12,6 @@ class PrefsFiltersStore implements FiltersStore {
 
   static const String key = 'filters.v1';
 
-  /// The options for [SharedPreferencesWithCache.create]: this store reads
-  /// only its own key.
-  static const SharedPreferencesWithCacheOptions options =
-      SharedPreferencesWithCacheOptions(allowList: <String>{key});
-
   final SharedPreferencesWithCache _prefs;
 
   @override

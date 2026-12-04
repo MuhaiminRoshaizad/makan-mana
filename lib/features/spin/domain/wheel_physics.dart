@@ -169,6 +169,65 @@ class WheelPhysics {
 
   double _depth(_Contact c) =>
       c.side > 0 ? _turn - (c.peg - reach) : (c.peg + reach) - _turn;
+
+  /// Where a wheel of [segments] resting at [turn] stops when flung at
+  /// [speed], run on the same physics as a real spin.
+  static double restingTurn(int segments, double turn, double speed) {
+    final WheelPhysics w = WheelPhysics(segments: segments, turn: turn)
+      ..fling(speed);
+    // A spin lasts seconds; the cap only guards against a model that
+    // never settles.
+    for (int i = 0; i < 60 * 60; i++) {
+      if (w.advance(1 / 60).stopped) break;
+    }
+    return w.turn;
+  }
+
+  /// A throw speed between [low] and [high] that leaves a wheel of
+  /// [segments], resting at [turn], with [target] under the arrow, or null
+  /// when no speed in that range does (docs/decisions.md 028). The wheel
+  /// still runs on its physics; only the strength of the throw is chosen.
+  static double? speedToLand({
+    required int segments,
+    required double turn,
+    required int target,
+    required double low,
+    required double high,
+    required math.Random random,
+  }) {
+    // A faster throw always comes to rest further round, so the resting
+    // turn rises with speed and a search between the two ends finds any
+    // turn in between.
+    final double from = restingTurn(segments, turn, low);
+    final double to = restingTurn(segments, turn, high);
+    // The target is under the arrow while -turn is in [target + k·n,
+    // target + k·n + 1) for some whole k: aim for the middle of a wedge.
+    final List<double> aims = <double>[
+      for (
+        int k = ((-to - target) / segments).floor();
+        k <= ((-from - target) / segments).ceil();
+        k++
+      )
+        if (-(target + k * segments + 0.5) case final double t
+            when t > from && t < to)
+          t,
+    ]..shuffle(random);
+    for (final double aim in aims) {
+      double a = low, b = high;
+      for (int i = 0; i < 30; i++) {
+        final double mid = (a + b) / 2;
+        if (restingTurn(segments, turn, mid) < aim) {
+          a = mid;
+        } else {
+          b = mid;
+        }
+      }
+      final double speed = (a + b) / 2;
+      final double rest = restingTurn(segments, turn, speed);
+      if ((-rest).floor() % segments == target) return speed;
+    }
+    return null;
+  }
 }
 
 /// The flapper resting against [peg], pushed from [side]: 1 by a clockwise

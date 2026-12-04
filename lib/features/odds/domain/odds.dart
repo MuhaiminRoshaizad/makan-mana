@@ -1,0 +1,26 @@
+import 'dart:math' as math;
+
+import 'place_record.dart';
+
+/// How likely a place is to win, against the others' weights: every place
+/// starts at 1 (docs/decisions.md 028).
+double weightOf(PlaceRecord? record, DateTime now) {
+  if (record == null) return 1;
+  final DateTime today = dayOf(now);
+  // Each win today halves the odds until midnight, so a run of spins at
+  // lunch cannot keep landing on the same place.
+  final int winsToday = record.wins.where((DateTime d) => d == today).length;
+  return math.pow(0.5, winsToday).toDouble();
+}
+
+/// An index into [weights], each chosen in proportion to its weight.
+int pickByWeight(List<double> weights, math.Random random) {
+  assert(weights.isNotEmpty);
+  final double total = weights.fold(0, (double a, double w) => a + w);
+  double r = random.nextDouble() * total;
+  for (int i = 0; i < weights.length; i++) {
+    r -= weights[i];
+    if (r < 0) return i;
+  }
+  return weights.length - 1;
+}

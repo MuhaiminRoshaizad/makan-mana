@@ -24,6 +24,7 @@ class SpinWheel extends StatefulWidget {
     this.onCurrent,
     this.onLanded,
     this.onSpinning,
+    this.choose,
     this.random,
   });
 
@@ -43,6 +44,11 @@ class SpinWheel extends StatefulWidget {
 
   /// Whether a spin is under way.
   final ValueChanged<bool>? onSpinning;
+
+  /// Picks the place a spin is to land on, by its odds
+  /// (docs/decisions.md 028). The throw is then made just strong enough to
+  /// land there. Null leaves the result to the throw alone.
+  final int Function()? choose;
 
   /// For a repeatable start angle and throw strength in tests.
   final math.Random? random;
@@ -176,7 +182,41 @@ class SpinWheelState extends State<SpinWheel> with TickerProviderStateMixin {
   /// Spins the wheel, as the Spin button does.
   void spin() {
     if (_spinning || widget.names.isEmpty) return;
-    _throw((_tapMin + _random.nextDouble() * _tapRange) * _wheel.scale);
+    final double low = _tapMin * _wheel.scale;
+    final double high = (_tapMin + _tapRange) * _wheel.scale;
+    _throw(_aimed(low, high) ?? low + _random.nextDouble() * (high - low));
+  }
+
+  /// A throw near a flick's [speed] that lands on the place [choose]
+  /// picks. The flick sets the strength to within 15%; a gentle one that
+  /// cannot reach the place that way is let run a little further, up to
+  /// two and a half times as strong.
+  double? _aimedFlick(double speed) {
+    if (widget.choose == null) return null;
+    final double max = _wheel.maxSpeed;
+    for (final double stretch in <double>[1.15, 1.5, 2, 2.5]) {
+      // A hard flick is capped at top speed anyway, so the range is taken
+      // below the cap.
+      final double base = speed.clamp(-max / stretch, max / stretch);
+      final double? aimed = _aimed(base * 0.85, base * stretch);
+      if (aimed != null) return aimed;
+    }
+    return null;
+  }
+
+  /// A throw between [low] and [high] that lands on the place [choose]
+  /// picks, or null to leave it to chance.
+  double? _aimed(double low, double high) {
+    final int Function()? choose = widget.choose;
+    if (choose == null) return null;
+    return WheelPhysics.speedToLand(
+      segments: widget.names.length,
+      turn: _wheel.turn,
+      target: choose(),
+      low: math.min(low, high),
+      high: math.max(low, high),
+      random: _random,
+    );
   }
 
   void _throw(double speed) {
@@ -307,8 +347,9 @@ class SpinWheelState extends State<SpinWheel> with TickerProviderStateMixin {
       widget.names.length,
     );
     if (speed.abs() >= _throwThreshold * _wheel.scale) {
-      // A little randomness, so the same flick never repeats a result.
-      _throw(speed * (0.92 + _random.nextDouble() * 0.16));
+      _throw(
+        _aimedFlick(speed) ?? speed * (0.92 + _random.nextDouble() * 0.16),
+      );
     } else {
       _wheel.fling(speed);
       _start();

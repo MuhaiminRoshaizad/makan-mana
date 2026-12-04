@@ -43,7 +43,11 @@ void main() {
   late List<bool> spinning;
   final GlobalKey<SpinWheelState> wheelKey = GlobalKey<SpinWheelState>();
 
-  Future<void> show(WidgetTester tester, {bool reduceMotion = false}) async {
+  Future<void> show(
+    WidgetTester tester, {
+    bool reduceMotion = false,
+    int Function()? choose,
+  }) async {
     landed = <int>[];
     current = <int>[];
     spinning = <bool>[];
@@ -69,6 +73,7 @@ void main() {
                     onLanded: landed.add,
                     onCurrent: current.add,
                     onSpinning: spinning.add,
+                    choose: choose,
                   ),
                 ),
                 // Stands in for the screen's Spin button, without an ink
@@ -194,6 +199,43 @@ void main() {
     expect(current.last, isNot(before));
     expect(spinning, isEmpty);
     expect(landed, isEmpty);
+  });
+
+  testWidgets('a spin lands on the place its odds chose', (
+    WidgetTester tester,
+  ) async {
+    for (final int target in <int>[0, 3, 9]) {
+      await show(tester, choose: () => target);
+      await tester.tap(find.text('Spin'));
+      await tester.pump();
+      await runOut(tester);
+      expect(landed, <int>[target]);
+      expect(current.last, target);
+    }
+  });
+
+  testWidgets('a flick lands on the place its odds chose', (
+    WidgetTester tester,
+  ) async {
+    await show(tester, choose: () => 6);
+    final Rect wheel = tester.getRect(find.bySemanticsLabel('Lunch wheel'));
+    await tester.flingFrom(
+      wheel.centerRight - const Offset(40, 80),
+      const Offset(0, 200),
+      4000,
+    );
+    await tester.pump();
+    await runOut(tester);
+    expect(landed, <int>[6]);
+  });
+
+  testWidgets('with Reduce Motion the chosen place comes at once', (
+    WidgetTester tester,
+  ) async {
+    await show(tester, reduceMotion: true, choose: () => 4);
+    await tester.tap(find.text('Spin'));
+    await tester.pump();
+    expect(landed, <int>[4]);
   });
 
   test('a finger moving clockwise round the centre throws clockwise', () {

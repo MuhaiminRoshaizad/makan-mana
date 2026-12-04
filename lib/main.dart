@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
 import 'app/system_style.dart';
+import 'features/odds/data/prefs_odds_store.dart';
+import 'features/odds/presentation/odds_providers.dart';
 import 'features/places/data/prefs_filters_store.dart';
 import 'features/places/presentation/places_providers.dart';
 
@@ -15,12 +17,15 @@ Future<void> main() async {
   SystemChrome.setSystemUIOverlayStyle(appSystemStyle);
   final SharedPreferencesWithCache prefs =
       await SharedPreferencesWithCache.create(
-        cacheOptions: PrefsFiltersStore.options,
+        cacheOptions: const SharedPreferencesWithCacheOptions(
+          allowList: <String>{PrefsFiltersStore.key, PrefsOddsStore.key},
+        ),
       );
   runApp(
     ProviderScope(
       overrides: [
         filtersStoreProvider.overrideWithValue(PrefsFiltersStore(prefs)),
+        oddsStoreProvider.overrideWithValue(PrefsOddsStore(prefs)),
       ],
       child: const MakanManaApp(opening: true),
     ),

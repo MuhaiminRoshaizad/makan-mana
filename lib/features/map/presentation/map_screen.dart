@@ -13,6 +13,7 @@ import '../../../core/widgets/status_message.dart';
 import '../../location/domain/location_repository.dart';
 import '../../location/presentation/location_message.dart';
 import '../../location/presentation/location_providers.dart';
+import '../../odds/presentation/odds_providers.dart';
 import '../../places/domain/place.dart';
 import '../../places/domain/place_filters.dart';
 import '../../places/domain/places_repository.dart';
@@ -110,7 +111,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         if (!mounted) return;
       }
     }
-    final Place winner = pick(last);
+    // The hops are for show; the winner is picked by the odds, as on the
+    // wheel (docs/decisions.md 028).
+    final Place winner = ref.read(oddsProvider.notifier).pick(list, _random);
+    ref.read(oddsProvider.notifier).won(winner.id);
     final LatLon at = (latitude: winner.latitude, longitude: winner.longitude);
     unawaited(HapticFeedback.mediumImpact());
     setState(() {

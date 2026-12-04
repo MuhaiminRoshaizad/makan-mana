@@ -303,7 +303,9 @@ or two.
 ### Consequences
 
 A slow wheel is pushed back by the flapper, so near-misses happen on their
-own. Simulations show no bias at 14, 20, 40, 100 and 300 places (chi-square
+own. Since 028 the place is picked by its odds first, and the throw is made
+just strong enough to land there; the wheel still gets there on the same
+physics. Simulations show no bias at 14, 20, 40, 100 and 300 places (chi-square
 under the 5% critical value; at 14 places, 16.0 against 22.4). A spin takes
 4 to 6 seconds. Tests drive the model with fixed throws, not gestures.
 
@@ -628,3 +630,32 @@ again still spins on the map, and a tapped pin's card has no Spin again.
 
 `backToWheelProvider` is the way back, as `aloneOnMapProvider` is the way
 there: the shell opens the Spin tab and the Spin tab spins.
+
+## 028: Each place has its own odds
+
+### Context
+
+Every place had the same chance, and nothing anyone did changed it. A run
+of spins at lunch could land on the same place again and again.
+
+### Decision
+
+Each place has a weight that starts at 1, and its chance is its weight over
+the total. The wedges stay the same size and the odds are not shown. A spin
+picks the place first, then searches for a throw within the Spin button's
+range that lands there on the wheel's own physics. A flick keeps its
+strength to within 15%, stretched up to two and a half times for a gentle
+flick that cannot reach the place otherwise. The map's spin picks its
+winner the same way; its hops are for show.
+
+Each win halves a place's weight until midnight, so a half, a quarter, then
+an eighth. Games use the same idea so luck does not come in streaks, as
+Dota 2's pseudo-random distribution lowers a chance after it fires, and
+Spotify's Fewer Repeats shuffle does the same for songs.
+
+### Consequences
+
+`oddsProvider` holds what the app remembers about each place, by Google
+place id, and `PrefsOddsStore` keeps it on the phone. Nothing leaves it.
+Wins from earlier days are dropped when the app starts.
+

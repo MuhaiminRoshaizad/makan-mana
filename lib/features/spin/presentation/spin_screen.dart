@@ -13,6 +13,7 @@ import '../../../core/widgets/toast.dart';
 import '../../location/domain/location_repository.dart';
 import '../../location/presentation/location_message.dart';
 import '../../location/presentation/location_providers.dart';
+import '../../odds/presentation/odds_providers.dart';
 import '../../places/domain/place.dart';
 import '../../places/domain/place_filters.dart';
 import '../../places/presentation/filters_button.dart';
@@ -43,6 +44,7 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
 
   int? _current;
   bool _spinning = false;
+  final math.Random _random = math.Random();
   final GlobalKey<SpinWheelState> _wheel = GlobalKey<SpinWheelState>();
 
   /// The result waits while the winning wedge flashes.
@@ -79,6 +81,7 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
   }
 
   void _landed(Place place) {
+    ref.read(oddsProvider.notifier).won(place.id);
     _result?.cancel();
     final Duration flash = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
@@ -174,6 +177,9 @@ class _SpinScreenState extends ConsumerState<SpinScreen> {
             names: <String>[for (final Place p in list) p.shownName.title],
             labelsEndAbove: _ArcLayout.labelsEndAbove(context),
             onLanded: (int i) => _landed(list[i]),
+            choose: () => list.indexOf(
+              ref.read(oddsProvider.notifier).pick(list, _random),
+            ),
             onCurrent: (int i) => setState(() => _current = i),
             onSpinning: (bool on) {
               if (on) _hold();

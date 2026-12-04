@@ -8,6 +8,8 @@ import 'package:makan_mana/core/clock/clock.dart';
 import 'package:makan_mana/core/theme/app_theme.dart';
 import 'package:makan_mana/features/location/domain/location_repository.dart';
 import 'package:makan_mana/features/location/presentation/location_providers.dart';
+import 'package:makan_mana/features/odds/domain/place_record.dart';
+import 'package:makan_mana/features/odds/presentation/odds_providers.dart';
 import 'package:makan_mana/features/places/data/bundled_places_repository.dart';
 import 'package:makan_mana/features/places/data/demo_places_repository.dart';
 import 'package:makan_mana/features/places/domain/filters_store.dart';
@@ -526,6 +528,30 @@ void main() {
     final String? sent = c.read(aloneOnMapProvider);
     final List<Place> places = c.read(wheelPlacesProvider).value!;
     expect(places.firstWhere((Place p) => p.id == sent).name, name);
+  });
+
+  testWidgets("the winner's odds halve for the rest of the day", (
+    WidgetTester tester,
+  ) async {
+    await show(tester);
+    await loaded(tester);
+    await tester.tap(spinButton());
+    for (int i = 0; i < 12 * 60; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      if (find.text('Today you are eating at').evaluate().isNotEmpty) break;
+    }
+    await tester.pumpAndSettle();
+    final ProviderContainer c = ProviderScope.containerOf(
+      tester.element(find.byType(SpinScreen)),
+    );
+    final Map<String, PlaceRecord> odds = c.read(oddsProvider);
+    expect(odds, hasLength(1));
+    final Place won = c
+        .read(wheelPlacesProvider)
+        .value!
+        .firstWhere((Place p) => p.id == odds.keys.single);
+    expect(find.text(won.name), findsWidgets);
+    expect(odds.values.single.wins, hasLength(1));
   });
 
   testWidgets('when the wheel lands, the result names the same place, and '

@@ -200,4 +200,43 @@ void main() {
     final WheelPhysics big = WheelPhysics(segments: 28, turn: 0)..fling(90);
     expect(big.speed, 36);
   });
+
+  test('a throw can be chosen that lands on any wedge, by physics alone', () {
+    final math.Random rng = math.Random(3);
+    for (final int n in <int>[2, 7, 14, 40, 300]) {
+      final double scale = WheelPhysics.scaleFor(n);
+      for (int target = 0; target < n; target += math.max(1, n ~/ 10)) {
+        final double turn = rng.nextDouble() * n;
+        final double? speed = WheelPhysics.speedToLand(
+          segments: n,
+          turn: turn,
+          target: target,
+          low: 10 * scale,
+          high: 15 * scale,
+          random: rng,
+        );
+        expect(speed, isNotNull, reason: '$n places, wedge $target');
+        expect(speed, inInclusiveRange(10 * scale, 15 * scale));
+        final WheelPhysics w = WheelPhysics(segments: n, turn: turn)
+          ..fling(speed!);
+        spinToRest(w);
+        expect(w.segmentUnderArrow, target, reason: '$n places');
+      }
+    }
+  });
+
+  test('no throw is found when the range cannot reach the wedge', () {
+    // A throw this weak cannot pass a whole wheel of 14.
+    expect(
+      WheelPhysics.speedToLand(
+        segments: 14,
+        turn: 0.5,
+        target: 3,
+        low: 3,
+        high: 3.2,
+        random: math.Random(1),
+      ),
+      isNull,
+    );
+  });
 }

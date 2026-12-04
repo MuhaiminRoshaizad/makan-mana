@@ -10,6 +10,8 @@ import 'package:makan_mana/core/theme/app_tokens.dart';
 import 'package:makan_mana/features/location/domain/location_repository.dart';
 import 'package:makan_mana/features/location/presentation/location_providers.dart';
 import 'package:makan_mana/features/map/presentation/map_screen.dart';
+import 'package:makan_mana/features/odds/domain/place_record.dart';
+import 'package:makan_mana/features/odds/presentation/odds_providers.dart';
 import 'package:makan_mana/features/map/presentation/places_map.dart';
 import 'package:makan_mana/features/places/data/demo_places_repository.dart';
 import 'package:makan_mana/features/places/domain/filters_store.dart';
@@ -460,6 +462,18 @@ void main() {
       expect(shown!.recentre, out + 1);
       await tester.pumpAndSettle();
       expect(find.text('Spin'), findsOneWidget);
+    });
+
+    testWidgets("the winner's odds halve for the rest of the day", (
+      WidgetTester tester,
+    ) async {
+      await show(tester, reduceMotion: true);
+      await tester.tap(find.text('Spin'));
+      await tester.pumpAndSettle();
+      final String winner = shown!.selectedId!;
+      final Map<String, PlaceRecord> odds = container.read(oddsProvider);
+      expect(odds.keys, <String>[winner]);
+      expect(odds[winner]!.wins, hasLength(1));
     });
 
     testWidgets('the winner is left alone on the map as it lands, as after '
