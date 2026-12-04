@@ -127,6 +127,17 @@ class OddsNotifier extends Notifier<Map<String, PlaceRecord>> {
     ),
   );
 
+  /// Every place back to even odds. Hearts and notes stay, since they are
+  /// things people said rather than what the wheel learned.
+  void reset() {
+    state = <String, PlaceRecord>{
+      for (final MapEntry<String, PlaceRecord> e in state.entries)
+        if (e.value.favourite || e.value.note != null)
+          e.key: PlaceRecord(favourite: e.value.favourite, note: e.value.note),
+    };
+    ref.read(oddsStoreProvider).save(state);
+  }
+
   /// The odds of each of [places], in order.
   List<double> weightsFor(List<Place> places) {
     final DateTime now = _now;

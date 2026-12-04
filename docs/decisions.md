@@ -658,7 +658,9 @@ doubles its weight until the heart comes off. The heart is ink like
 everything else (013), outlined or filled. The filters sheet has a Favourites only
 switch, with the hearted places listed under it and a heart on each to
 take it off. A heart taken off there stays in the list until the sheet
-closes, so a slip can be undone.
+closes, so a slip can be undone. Reset odds at the foot of the sheet asks first,
+then forgets wins, skips, lunches and ratings. Hearts and notes stay,
+since people said those rather than the wheel learning them.
 
 Skip takes the place of Spin again on a winner's card (025, 027). It
 lowers the place's weight by 30%, an effect that halves each week, and
